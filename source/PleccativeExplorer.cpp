@@ -1,0 +1,321 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <windowsx.h>
+#include <tchar.h>
+
+#include <stdio.h>
+#include <stdint.h>
+
+#include "PleccativeFractal.h"
+
+#include "ComplexPf.h"
+#include "Vector2f.h"
+
+//===================================================================================
+// Options that you can enable or disable
+
+// Allow the window to be resized
+#define CAN_BE_RESIZED() 1
+
+// Enable the console window to see debug output
+#define ENABLE_CONSOLE() 0
+
+namespace
+{
+   // default settings that you can change
+
+   // The default size of the render buffer
+   uint32_t constexpr skDefaultWidth = 640;
+   uint32_t constexpr skDefaultHeight = 480;
+
+   // How long to wait between screen refreshes
+   uint32_t constexpr skTimerMilliseconds = 50;
+}
+
+namespace
+{
+   TCHAR const* const skClassName = _T( "ComplexTest" );
+   TCHAR const* const skWindowTitle = _T( "PleccativeTest" );
+
+   // ---------------------
+
+   void fatal_exit( char const* const message )
+   {
+      TCHAR szBuf[80];
+      LPVOID lpMsgBuf;
+      DWORD dw = GetLastError();
+
+      ::FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
+                       NULL,
+                       dw,
+                       MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),
+                       (LPTSTR)&lpMsgBuf,
+                       0,
+                       NULL );
+
+      wsprintf( szBuf, _T( "%s failed with error %d: %s" ), message, dw, lpMsgBuf );
+
+      ::MessageBox( NULL, szBuf, _T( "Error" ), MB_OK );
+
+      ::LocalFree( lpMsgBuf );
+      ExitProcess( dw );
+   }
+
+   struct MouseState
+   {
+      Vector2f mLastMousePosition{ Vector2f::Zero() };
+      bool mLMouseDown = false;
+   };
+
+   MouseState gMouseState;
+
+   LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
+   {
+      PleccativeFractal* const pFractal = reinterpret_cast<PleccativeFractal*>(::GetWindowLongPtr( hWnd, GWLP_USERDATA ));
+
+      switch (message)
+      {
+      case WM_CREATE:
+         ::SetTimer( hWnd, 1, skTimerMilliseconds, NULL );
+         ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new PleccativeFractal) );
+         break;
+
+      case WM_DESTROY:
+         SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(nullptr) );
+         // quit the entire application
+         PostQuitMessage( 0 );
+         break;
+
+      case WM_TIMER:
+         // force a repaint
+         pFractal->DrawFractal();
+         ::InvalidateRect( hWnd, nullptr, FALSE );
+         break;
+
+      case WM_SHOWWINDOW:
+      {
+         // set the initial window size
+         int32_t const winWidth = skDefaultWidth;
+         int32_t const winHeight = skDefaultHeight;
+         RECT rt;
+
+         ::SetWindowPos( hWnd, NULL, 0, 0, winWidth, winHeight, SWP_NOZORDER | SWP_NOMOVE );
+
+         // after setting the window size the client area will be too small, adjust 
+         // the size of the window to take into account the window border
+         ::GetClientRect( hWnd, &rt );
+         int32_t const dwidth = winWidth - (rt.right - rt.left);
+         int32_t const dheight = winHeight - (rt.bottom - rt.top);
+
+         ::SetWindowPos( hWnd, NULL, 0, 0, winWidth + dwidth, winHeight + dheight, SWP_NOZORDER | SWP_NOMOVE );
+      }
+      break;
+
+      case WM_SIZE:
+      {
+         uint32_t const width = LOWORD( lParam );
+         uint32_t const height = HIWORD( lParam );
+         pFractal->SetSize( width, height );
+      }
+      break;
+
+      case WM_PAINT:
+      {
+         PAINTSTRUCT ps;
+         HDC hdc;
+
+         //-------------------
+         hdc = ::BeginPaint( hWnd, &ps );
+
+         pFractal->GetDrawBuffer().Present( hdc );
+
+#if DRAW_ESCAPE()
+         POINT pt;
+         RECT clientRect;
+         ::GetCursorPos( &pt );
+         ::ScreenToClient( hWnd, &pt );
+
+         ::GetClientRect( hWnd, &clientRect );
+         int32_t const width = clientRect.right - clientRect.left;
+         int32_t const height = clientRect.bottom - clientRect.top;
+
+         if (pt.x > 0 && pt.x < width && pt.y > 0 && pt.y < height)
+         {
+            pFractal->DrawEscape( hdc, pt.x, pt.y );
+         }
+#endif
+         ::EndPaint( hWnd, &ps );
+      }
+      break;
+
+      case WM_MOUSEWHEEL:
+      {
+         int32_t const x = GET_X_LPARAM( lParam );
+         int32_t const y = GET_Y_LPARAM( lParam );
+         int32_t const wheel_delta = static_cast<int32_t>(GET_WHEEL_DELTA_WPARAM( wParam ));
+
+
+         RECT rt;
+         ::GetClientRect( hWnd, &rt );
+         int32_t const width = (rt.right - rt.left);
+         int32_t const height = (rt.bottom - rt.top);
+         POINT pt = { x, y };
+         ::ScreenToClient( hWnd, &pt );
+
+         Vector2f const mousePos = pFractal->ScreenToField( width, height, pt.x, pt.y );
+
+         float const oldScale = pFractal->GetScale();
+         float const newScale = oldScale * (1.f - ((wheel_delta / 120.f) / 10.f));
+
+         float const scaleRatio = newScale / oldScale;
+
+         Vector2f const oldCenter( pFractal->GetCenter() );
+         Vector2f const newCenter = ((oldCenter - mousePos) * scaleRatio) + mousePos;
+
+         pFractal->SetCenter( newCenter );
+         pFractal->SetScale( newScale );
+      }
+      break;
+
+      case WM_CAPTURECHANGED:
+         gMouseState.mLMouseDown = false;
+         break;
+
+      case WM_MOUSEMOVE:
+         if (gMouseState.mLMouseDown)
+         {
+            Vector2f const currentPosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
+
+            Vector2f const delta = currentPosition - gMouseState.mLastMousePosition;
+            pFractal->SetCenter( pFractal->GetCenter() - delta );
+            gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
+         }
+         break;
+
+      case WM_LBUTTONDOWN:
+         ::SetCapture( hWnd );
+         gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
+         gMouseState.mLMouseDown = true;
+         break;
+
+      case WM_LBUTTONUP:
+         ::ReleaseCapture();
+         gMouseState.mLMouseDown = false;
+         break;
+      }
+
+      return DefWindowProc( hWnd, message, wParam, lParam );
+   }
+
+   // ---------------------
+
+   void register_class( HINSTANCE hInstance )
+   {
+      WNDCLASSEX wcex;
+
+      ::ZeroMemory( &wcex, sizeof( WNDCLASSEX ) );
+
+      wcex.cbSize = sizeof( WNDCLASSEX );
+
+      wcex.style = CS_HREDRAW | CS_VREDRAW;
+      wcex.lpfnWndProc = reinterpret_cast<WNDPROC>(WndProc);
+      wcex.cbClsExtra = 0;
+      wcex.cbWndExtra = 0;
+      wcex.hInstance = hInstance;
+      wcex.hIcon = ::LoadIcon( nullptr, IDI_APPLICATION );
+      wcex.hCursor = ::LoadCursor( nullptr, IDC_ARROW );
+      wcex.hbrBackground = NULL;
+      wcex.lpszMenuName = nullptr;
+      wcex.lpszClassName = skClassName;
+
+      if (::RegisterClassEx( &wcex ) == 0)
+      {
+         fatal_exit( "register_class()" );
+      }
+   }
+
+   // ---------------------
+
+   bool init_instance( HINSTANCE hInstance, int const cmdShow )
+   {
+      DWORD const style =
+#if CAN_BE_RESIZED()
+         WS_OVERLAPPEDWINDOW
+#else
+         (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
+#endif
+         ;
+      HWND const hWnd = ::CreateWindow( skClassName,
+                                        skWindowTitle,
+                                        style,
+                                        CW_USEDEFAULT,
+                                        0,
+                                        CW_USEDEFAULT,
+                                        0,
+                                        NULL,
+                                        NULL,
+                                        hInstance,
+                                        NULL );
+
+      if (!hWnd)
+      {
+         fatal_exit( "init_instance()" );
+      }
+      else
+      {
+         ShowWindow( hWnd, cmdShow );
+         UpdateWindow( hWnd );
+      }
+
+      return TRUE;
+   }
+
+   BOOL CALLBACK static_console_handler( DWORD dwCtrlType )
+   {
+      (dwCtrlType);
+      ::PostQuitMessage( 0 );
+      return FALSE;
+   }
+}
+
+int APIENTRY WinMain(
+   _In_ HINSTANCE hInstance,
+   _In_opt_ HINSTANCE hPrevInstance,
+   _In_ LPSTR     lpCmdLine,
+   _In_ int       nCmdShow )
+{
+   (hPrevInstance);
+   (lpCmdLine);
+
+#if ENABLE_CONSOLE()
+   ::AllocConsole();
+
+   // make sure there is a graceful shutdown
+   ::SetConsoleCtrlHandler( static_console_handler, true );
+
+   // want anything going to stdout or stderr to
+   // go into the console
+   FILE* oldStdOut = nullptr;
+   FILE* oldStdErr = nullptr;
+   freopen_s( &oldStdOut, "CONOUT$", "wt", stdout );
+   freopen_s( &oldStdErr, "CONOUT$", "wt", stderr );
+#endif
+
+   ComplexPf c = ComplexPf::FromVector2f( Vector2f( 1.f, 0.f ) );
+   c.ToVector2f();
+
+   register_class( hInstance );
+
+   init_instance( hInstance, nCmdShow );
+
+   MSG msg;
+
+   // Main message loop:
+   while (GetMessage( &msg, NULL, 0, 0 ))
+   {
+      TranslateMessage( &msg );
+      DispatchMessage( &msg );
+   }
+
+   return 0;
+}
