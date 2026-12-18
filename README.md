@@ -18,10 +18,13 @@ Currently uses single precision and switches to double precision when zooming. D
 
 - Left mouse click and drag to move
 - Mouse wheel to zoom
+- Press + to zoom in
+- Press - to zoom out
 - Press 1 for the Pleccative Mandelbrot set
 - Press 2 for the Complex Mandelbrot set
-- Press 3 for the Pleccative Julia set
-- Press 4 for the Complex Juila set
+- Press 3 for the Pleccative Mandelbrot set where the escape distance is calculated in cartesian coordinates
+- Press 4 for the Pleccative Julia set
+- Press 5 for the Complex Juila set
 - Right click to set the Julia value(pick a good spot from the Mandelbrot set)
 
 ## Requirements

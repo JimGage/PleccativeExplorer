@@ -87,14 +87,14 @@ ComplexPd ComplexPd::AsNormalized() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-double ComplexPd::Magnitude() const
+double ComplexPd::GetMagnitude() const
 {
    return std::sqrt( mPositive * mPositive + mOmegative * mOmegative + mPleccative * mPleccative );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-double ComplexPd::MagSquared() const
+double ComplexPd::GetMagnitudeSquared() const
 {
    return mPositive * mPositive + mOmegative * mOmegative + mPleccative * mPleccative;
 }

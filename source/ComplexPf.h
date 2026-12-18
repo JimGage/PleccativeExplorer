@@ -33,8 +33,8 @@ public:
    // value that is 0, I don't know if this is a good name for this operation
    ComplexPf AsNormalized() const;
 
-   float Magnitude() const;
-   float MagSquared() const;
+   float GetMagnitude() const;
+   float GetMagnitudeSquared() const;
 
 private:
    float mPositive{};     // +

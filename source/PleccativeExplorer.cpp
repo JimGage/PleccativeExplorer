@@ -10,6 +10,7 @@
 
 #include "ComplexPf.h"
 #include "Vector2f.h"
+#include "Vector2i.h"
 
 //===================================================================================
 // Options that you can enable or disable
@@ -19,6 +20,9 @@
 
 // Enable the console window to see debug output
 #define ENABLE_CONSOLE() 0
+
+// set to 1 to see escape paths for each pixel
+#define DRAW_ESCAPE() 0
 
 namespace
 {
@@ -71,7 +75,15 @@ namespace
 
 
    // title stuff
-   TCHAR const* const skSetTitles[4] = { _T( "Pleccative Mandelbrot Set" ), _T( "Complex Mandelbrot Set" ), _T( "Pleccative Julia Set" ), _T( "Complex Julia Set" ) };
+   TCHAR const* const skSetTitles[5] = 
+   { 
+      _T( "Pleccative Mandelbrot Set" ), 
+      _T( "Complex Mandelbrot Set" ), 
+      _T( "Pleccative Mandelbrot Set Cartesian Length" ),
+      _T( "Pleccative Julia Set" ), 
+      _T( "Complex Julia Set" ) 
+   };
+
    HFONT gGlobalFont = nullptr;
    int32_t mFontTimer = 0;
 
@@ -143,6 +155,8 @@ namespace
          //-------------------
          hdc = ::BeginPaint( hWnd, &ps );
 
+         pFractal->GetDrawBuffer().Present( hdc );
+
          ::GetClientRect( hWnd, &clientRect );
 
 #if DRAW_ESCAPE()
@@ -155,11 +169,20 @@ namespace
 
          if (pt.x > 0 && pt.x < width && pt.y > 0 && pt.y < height)
          {
-            pFractal->DrawEscape( pt.x, pt.y );
+            std::vector< Vector2d > points = pFractal->GenerateEscape( pFractal->ScreenToField( pt.x, pt.y ) );
+
+            HPEN pen = ::CreatePen( PS_SOLID, 1, RGB( 63, 63, 128 ) );
+            ::SelectObject( hdc, pen );
+            Vector2i const start = pFractal->FieldToScreen( points.front() );
+            ::MoveToEx( hdc, start.GetX(), start.GetY(), nullptr );
+            for (Vector2d const& point :points)
+            {
+               Vector2i const newPosition = pFractal->FieldToScreen( point );
+               ::LineTo( hdc, newPosition.GetX(), newPosition.GetY() );
+            }
+            ::DeleteObject( pen );
          }
 #endif
-
-         pFractal->GetDrawBuffer().Present( hdc );
 
          if (mFontTimer < 3 * 1000)
          {
@@ -189,7 +212,6 @@ namespace
             }
 
          }
-
 
          ::EndPaint( hWnd, &ps );
       }
@@ -267,15 +289,29 @@ namespace
          }
          if (wParam == '3')
          {
-            pFractal->SetMode( EMode::PleccativeJulia );
+            pFractal->SetMode( EMode::PleccativeMandelbrotCartesianLength );
             mFontTimer = 0;
          }
          if (wParam == '4')
          {
+            pFractal->SetMode( EMode::PleccativeJulia );
+            mFontTimer = 0;
+         }
+         if (wParam == '5')
+         {
             pFractal->SetMode( EMode::ComplexJulia );
             mFontTimer = 0;
          }
-
+         if (wParam == VK_OEM_MINUS)
+         {
+            double const newScale = pFractal->GetScale() / 0.95f;
+            pFractal->SetScale( newScale );
+         }
+         if (wParam == VK_OEM_PLUS)
+         {
+            double const newScale = pFractal->GetScale() * 0.95f;
+            pFractal->SetScale( newScale );
+         }
          break;
       }
 

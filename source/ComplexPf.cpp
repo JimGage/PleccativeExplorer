@@ -87,14 +87,14 @@ ComplexPf ComplexPf::AsNormalized() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-float ComplexPf::Magnitude() const
+float ComplexPf::GetMagnitude() const
 {
    return std::sqrt( mPositive * mPositive + mOmegative * mOmegative + mPleccative * mPleccative );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-float ComplexPf::MagSquared() const
+float ComplexPf::GetMagnitudeSquared() const
 {
    return mPositive * mPositive + mOmegative * mOmegative + mPleccative * mPleccative;
 }
