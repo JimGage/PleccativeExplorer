@@ -485,6 +485,13 @@ void PleccativeFractal::SetMode( EMode const mode )
 
 //---------------------------------------------------------------------------------------------------------------------
 
+EMode PleccativeFractal::GetMode() const
+{
+   return mMode;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
 void PleccativeFractal::SetJuliaValue( Vector2d const& juliaValue )
 {
    CancelAllJobsAndWait();

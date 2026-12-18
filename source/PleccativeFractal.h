@@ -65,6 +65,7 @@ public:
    void SetScale( double const scale );
 
    void SetMode( EMode const mode );
+   EMode GetMode() const;
    void SetJuliaValue( Vector2d const& juliaValue );
 
    void DrawFractal();

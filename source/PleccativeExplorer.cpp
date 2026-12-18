@@ -69,6 +69,12 @@ namespace
 
    MouseState gMouseState;
 
+
+   // title stuff
+   TCHAR const* const skSetTitles[4] = { _T( "Pleccative Mandelbrot Set" ), _T( "Complex Mandelbrot Set" ), _T( "Pleccative Julia Set" ), _T( "Complex Julia Set" ) };
+   HFONT gGlobalFont = nullptr;
+   int32_t mFontTimer = 0;
+
    LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
    {
       PleccativeFractal* const pFractal = reinterpret_cast<PleccativeFractal*>(::GetWindowLongPtr( hWnd, GWLP_USERDATA ));
@@ -78,10 +84,15 @@ namespace
       case WM_CREATE:
          ::SetTimer( hWnd, 1, skTimerMilliseconds, NULL );
          ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new PleccativeFractal) );
+
+         gGlobalFont = CreateFont( 24, 0, 0, 0, FW_DONTCARE, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS,
+                                      CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, VARIABLE_PITCH, TEXT( "Arial" ) );
+
          break;
 
       case WM_DESTROY:
          SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(nullptr) );
+         ::DeleteObject( gGlobalFont );
          // quit the entire application
          PostQuitMessage( 0 );
          break;
@@ -90,6 +101,10 @@ namespace
          // force a repaint
          pFractal->DrawFractal();
          ::InvalidateRect( hWnd, nullptr, FALSE );
+         if (mFontTimer < 100 * 1000)
+         {
+            mFontTimer += skTimerMilliseconds;
+         }
          break;
 
       case WM_SHOWWINDOW:
@@ -121,20 +136,20 @@ namespace
 
       case WM_PAINT:
       {
+         RECT clientRect;
          PAINTSTRUCT ps;
          HDC hdc;
 
          //-------------------
          hdc = ::BeginPaint( hWnd, &ps );
 
+         ::GetClientRect( hWnd, &clientRect );
 
 #if DRAW_ESCAPE()
          POINT pt;
-         RECT clientRect;
          ::GetCursorPos( &pt );
          ::ScreenToClient( hWnd, &pt );
 
-         ::GetClientRect( hWnd, &clientRect );
          int32_t const width = clientRect.right - clientRect.left;
          int32_t const height = clientRect.bottom - clientRect.top;
 
@@ -145,6 +160,36 @@ namespace
 #endif
 
          pFractal->GetDrawBuffer().Present( hdc );
+
+         if (mFontTimer < 3 * 1000)
+         {
+            int32_t const modeIndex = static_cast<int32_t>( pFractal->GetMode() );
+            ::SelectObject( hdc, gGlobalFont );
+            ::SetBkMode( hdc, TRANSPARENT );
+
+            {
+               RECT position = clientRect;
+               position.left += 4;
+               position.top += 4;
+               ::SetTextColor( hdc, RGB( 0, 0, 0 ) );
+               ::DrawText( hdc,
+                           skSetTitles[modeIndex],
+                           static_cast<int>(_tcslen( skSetTitles[modeIndex] )),
+                           &position, 
+                           DT_NOCLIP );
+               position.left -= 1;
+               position.top -= 1;
+               ::SetTextColor( hdc, RGB( 255, 255, 255 ) );
+               ::DrawText( hdc,
+                           skSetTitles[modeIndex],
+                           static_cast<int>(_tcslen( skSetTitles[modeIndex] )),
+                           &position,
+                           DT_NOCLIP );
+
+            }
+
+         }
+
 
          ::EndPaint( hWnd, &ps );
       }
@@ -213,18 +258,22 @@ namespace
          if (wParam == '1')
          {
             pFractal->SetMode( EMode::PleccativeMandelbrot );
+            mFontTimer = 0;
          }
          if (wParam == '2')
          {
             pFractal->SetMode( EMode::ComplexMandelbrot );
+            mFontTimer = 0;
          }
          if (wParam == '3')
          {
             pFractal->SetMode( EMode::PleccativeJulia );
+            mFontTimer = 0;
          }
          if (wParam == '4')
          {
             pFractal->SetMode( EMode::ComplexJulia );
+            mFontTimer = 0;
          }
 
          break;
