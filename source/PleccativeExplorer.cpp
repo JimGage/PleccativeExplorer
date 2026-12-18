@@ -18,7 +18,7 @@
 #define CAN_BE_RESIZED() 1
 
 // Enable the console window to see debug output
-#define ENABLE_CONSOLE() 0
+#define ENABLE_CONSOLE() 1
 
 namespace
 {
@@ -63,7 +63,7 @@ namespace
 
    struct MouseState
    {
-      Vector2f mLastMousePosition{ Vector2f::Zero() };
+      Vector2d mLastMousePosition{ Vector2d::Zero() };
       bool mLMouseDown = false;
    };
 
@@ -127,7 +127,6 @@ namespace
          //-------------------
          hdc = ::BeginPaint( hWnd, &ps );
 
-         pFractal->GetDrawBuffer().Present( hdc );
 
 #if DRAW_ESCAPE()
          POINT pt;
@@ -141,9 +140,12 @@ namespace
 
          if (pt.x > 0 && pt.x < width && pt.y > 0 && pt.y < height)
          {
-            pFractal->DrawEscape( hdc, pt.x, pt.y );
+            pFractal->DrawEscape( pt.x, pt.y );
          }
 #endif
+
+         pFractal->GetDrawBuffer().Present( hdc );
+
          ::EndPaint( hWnd, &ps );
       }
       break;
@@ -162,15 +164,15 @@ namespace
          POINT pt = { x, y };
          ::ScreenToClient( hWnd, &pt );
 
-         Vector2f const mousePos = pFractal->ScreenToField( width, height, pt.x, pt.y );
+         Vector2d const mousePos = pFractal->ScreenToField( width, height, pt.x, pt.y );
 
-         float const oldScale = pFractal->GetScale();
-         float const newScale = oldScale * (1.f - ((wheel_delta / 120.f) / 10.f));
+         double const oldScale = pFractal->GetScale();
+         double const newScale = oldScale * (1.f - ((wheel_delta / 120.f) / 10.f));
 
-         float const scaleRatio = newScale / oldScale;
+         double const scaleRatio = newScale / oldScale;
 
-         Vector2f const oldCenter( pFractal->GetCenter() );
-         Vector2f const newCenter = ((oldCenter - mousePos) * scaleRatio) + mousePos;
+         Vector2d const oldCenter( pFractal->GetCenter() );
+         Vector2d const newCenter = ((oldCenter - mousePos) * scaleRatio) + mousePos;
 
          pFractal->SetCenter( newCenter );
          pFractal->SetScale( newScale );
@@ -184,9 +186,9 @@ namespace
       case WM_MOUSEMOVE:
          if (gMouseState.mLMouseDown)
          {
-            Vector2f const currentPosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
+            Vector2d const currentPosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
 
-            Vector2f const delta = currentPosition - gMouseState.mLastMousePosition;
+            Vector2d const delta = currentPosition - gMouseState.mLastMousePosition;
             pFractal->SetCenter( pFractal->GetCenter() - delta );
             gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
          }
@@ -201,6 +203,30 @@ namespace
       case WM_LBUTTONUP:
          ::ReleaseCapture();
          gMouseState.mLMouseDown = false;
+         break;
+
+      case WM_RBUTTONDOWN:
+         pFractal->SetJuliaValue( pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) ) );
+         break;
+
+      case WM_KEYDOWN:
+         if (wParam == '1')
+         {
+            pFractal->SetMode( EMode::PleccativeMandelbrot );
+         }
+         if (wParam == '2')
+         {
+            pFractal->SetMode( EMode::ComplexMandelbrot );
+         }
+         if (wParam == '3')
+         {
+            pFractal->SetMode( EMode::PleccativeJulia );
+         }
+         if (wParam == '4')
+         {
+            pFractal->SetMode( EMode::ComplexJulia );
+         }
+
          break;
       }
 

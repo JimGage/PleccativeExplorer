@@ -1,19 +1,20 @@
 #include "PleccativeFractal.h"
 
 #include "ComplexPf.h"
+#include "ComplexPd.h"
 #include "Vector2i.h"
 
 #include <cmath>
 #include <numbers>
+#include <complex>
 
-#define SHOW_AXES() 0
 
 namespace
 {
-   constexpr float kStartLeft = -4.f;
-   constexpr float kStartRight = 4.f;
-   constexpr float kStartTop = -4.f;
-   constexpr float kStartBottom = 4.f;
+   constexpr float kStartLeft = -2.5f;
+   constexpr float kStartRight = 1.5f;
+   constexpr float kStartTop = -2.f;
+   constexpr float kStartBottom = 2.f;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -38,93 +39,54 @@ PleccativeFractal::PleccativeFractal()
          mPalette[i][2] = 255 - static_cast<uint8_t>(i + 20);
       }
    }
-}
 
-//---------------------------------------------------------------------------------------------------------------------
+   // jobs
+   uint32_t const numProcessors = std::thread::hardware_concurrency();
 
-Vector2f PleccativeFractal::ScreenToField( int32_t const x, int32_t const y ) const
-{
-   return ScreenToField( mWidth, mHeight, x, y );
-}
-
-//---------------------------------------------------------------------------------------------------------------------
-
-Vector2f PleccativeFractal::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
-{
-   float const ratio = static_cast<float>(width) / height;
-   float const hScale = width < height ? mScale : mScale * ratio;
-   float const vScale = width < height ? mScale / ratio : mScale;
-
-   float const left = mCenter.GetX() - hScale * 0.5f;
-   float const top = mCenter.GetY() - vScale * 0.5f;
-
-   float const hDelta = hScale / width;
-   float const vDelta = vScale / height;
-
-   return Vector2f( hDelta * x + left, vDelta * y + top );
-}
-
-//---------------------------------------------------------------------------------------------------------------------
-
-Vector2i PleccativeFractal::FieldToScreen( Vector2f const& point ) const
-{
-   return FieldToScreen( mWidth, mHeight, point );
-}
-
-//---------------------------------------------------------------------------------------------------------------------
-
-Vector2i PleccativeFractal::FieldToScreen( int32_t const width, int32_t const height, Vector2f const& point ) const
-{
-   float const ratio = static_cast<float>(width) / height;
-   float const hScale = width < height ? mScale : mScale * ratio;
-   float const vScale = width < height ? mScale / ratio : mScale;
-
-   float const left = mCenter.GetX() - hScale * 0.5f;
-   float const top = mCenter.GetY() - vScale * 0.5f;
-
-   float const hDelta = width / hScale;
-   float const vDelta = height / vScale;
-
-   return Vector2i( static_cast<int32_t>( (point.GetX() - left) * hDelta ),
-                    static_cast<int32_t>( (point.GetY() - top) * vDelta ) );
-}
-
-//---------------------------------------------------------------------------------------------------------------------
-
-void PleccativeFractal::DrawFractal()
-{
-   float const ratio = static_cast<float>(mWidth) / mHeight;
-   float const hScale = mWidth < mHeight ? mScale : mScale * ratio;
-   float const vScale = mWidth < mHeight ? mScale / ratio : mScale;
-
-   float const left = mCenter.GetX() - hScale * 0.5f;
-   float const top = mCenter.GetY() - vScale * 0.5f;
-
-   float const hDelta = hScale / mWidth;
-   float const vDelta = vScale / mHeight;
-
-   for (uint32_t j = 0; j < mHeight; ++j)
+   for (uint32_t i = 0; i < numProcessors; ++i)
    {
-      for (uint32_t i = 0; i < mWidth; ++i)
+      mThreads.emplace_back( [&]() { ThreadFunction(); } );
+   }
+
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+PleccativeFractal::~PleccativeFractal()
+{
+   CancelAllJobsAndWait();
+   mShutdown = true;
+   mSleepControl.notify_all();
+
+   // shutdown all of the threads
+   for (std::thread& threadObj : mThreads)
+   {
+      if (threadObj.joinable())
       {
-#if SHOW_AXES()
-         float const x = hDelta * i + left;
-         float const y = vDelta * j + top;
+         threadObj.join();
+      }
+   }
+}
 
-         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( x, y ) );
+//---------------------------------------------------------------------------------------------------------------------
 
-         mDrawBuffer.SetPixel( i, j, 
-                               static_cast<uint8_t>( 25 * std::floor( c.GetPositive() )), 
-                               static_cast<uint8_t>( 25 * std::floor( c.GetOmegative() )), 
-                               static_cast<uint8_t>( 25 * std::floor( c.GetPleccative() ) ));
+uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) const
+{
+   // Need to look into Perturbation
+   // https://medium.com/@michaelstebel/how-perturbation-theory-and-the-taylor-series-make-extreme-fractal-zooms-possible-2dfa9515b8cc
+   // https://philthompson.me/2022/Perturbation-Theory-and-the-Mandelbrot-set.html
+   // https://en.wikibooks.org/wiki/Fractals/perturbation
 
-#else
-         float const x = hDelta * i + left;
-         float const y = vDelta * j + top;
-         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( x, y ) );
-         ComplexPf z = ComplexPf::Zero();
 
-         uint32_t iteration = 0;
+   uint32_t iteration = 0;
+
+   if (mMode == EMode::PleccativeMandelbrot)
+   {
+      if (mScale < 0.0001)
+      {
+         ComplexPd const c = ComplexPd::FromVector2d( Vector2d( x, y ) );
+         ComplexPd z = ComplexPd::Zero();
+
          for (; iteration < mMaxIterations; ++iteration)
          {
             z = z * z + c;
@@ -136,17 +98,265 @@ void PleccativeFractal::DrawFractal()
                break;
             }
          }
+      }
+      else
+      {
+         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>( x ), static_cast<float>( y ) ) );
+         ComplexPf z = ComplexPf::Zero();
 
-         if (iteration == mMaxIterations)
+         for (; iteration < mMaxIterations; ++iteration)
          {
-            mDrawBuffer.SetPixel( i, j, 0, 0, 0 );
+            z = z * z + c;
+            // why 9? because of the 1.5x multiplier?
+            // (2 * 1.5) ^2 = 9
+            // I will try and figure this out later
+            if (z.MagSquared() > 9.f)
+            {
+               break;
+            }
          }
-         else
-         {
-            mDrawBuffer.SetPixel( i, j, mPalette[iteration & 255][0], mPalette[iteration & 255][1], mPalette[iteration & 255][2] );
-         }
+      }
+   }
+   else if (mMode == EMode::ComplexMandelbrot)
+   {
+      if (mScale < 0.0001)
+      {
+         std::complex const c( x, y );
+         std::complex z( 0.0, 0.0 );
 
+         for (; iteration < mMaxIterations; ++iteration)
+         {
+            z = z * z + c;
+            if (std::abs( z ) > 2.f)
+            {
+               break;
+            }
+         }
+      }
+      else
+      {
+         std::complex const c( static_cast<float>( x ), static_cast<float>( y ) );
+         std::complex z( 0.f, 0.f );
+
+         for (; iteration < mMaxIterations; ++iteration)
+         {
+            z = z * z + c;
+            if (std::abs( z ) > 2.f)
+            {
+               break;
+            }
+         }
+      }
+   }
+   else if (mMode == EMode::PleccativeJulia)
+   {
+      ComplexPd const c = ComplexPd::FromVector2d( mJuliaValue );
+      ComplexPd z = ComplexPd::FromVector2d( Vector2d( x, y ) );
+
+      for (; iteration < mMaxIterations; ++iteration)
+      {
+         z = z * z + c;
+         // why 9? because of the 1.5x multiplier?
+         // (2 * 1.5) ^2 = 9
+         // I will try and figure this out later
+         if (z.MagSquared() > 9.f)
+         {
+            break;
+         }
+      }
+   }
+   else if (mMode == EMode::ComplexJulia)
+   {
+      std::complex const c( mJuliaValue.GetX(), mJuliaValue.GetY());
+      std::complex z( x, y );
+
+      for (; iteration < mMaxIterations; ++iteration)
+      {
+         z = z * z + c;
+         if (std::abs( z ) > 2.f)
+         {
+            break;
+         }
+      }
+   }
+
+   return iteration;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::ThreadFunction()
+{
+   while (mShutdown == false)
+   {
+      WorkArea* pWorkArea = NextWorkArea();
+
+      if (pWorkArea != nullptr)
+      {
+         int32_t pixelSize = mPixelSize;
+
+         double y = pWorkArea->mYValue;
+         for (uint32_t j = pWorkArea->mVStart; j < pWorkArea->mVEnd; j += pixelSize, y = y + pWorkArea->mYDelta)
+         {
+            // break out early
+            if (mCancelJobs.load() == true)
+            {
+               break;
+            }
+
+            double x = pWorkArea->mXValue;
+            for (uint32_t i = pWorkArea->mHStart; i < pWorkArea->mHEnd; i += pixelSize, x = x + pWorkArea->mXDelta)
+            {
+#if SHOW_AXES()
+               ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>(x), static_cast<float>(y) ) );
+
+               for (int32_t u = 0; u < pixelSize; ++u)
+               {
+                  for (int32_t v = 0; v < pixelSize; ++v)
+                  {
+                     mDrawBuffer.SetPixel( i + u, j + v,
+                                           static_cast<uint8_t>( 5 * std::floor( c.GetPositive() ) ),
+                                           static_cast<uint8_t>( 5 * std::floor( c.GetOmegative() ) ),
+                                           static_cast<uint8_t>( 5 * std::floor( c.GetPleccative() ) ) );
+                  }
+               }
+#else
+               uint32_t const iteration = GetIterationCount( x, y );
+               for (int32_t u = 0; u < pixelSize; ++u)
+               {
+                  for (int32_t v = 0; v < pixelSize; ++v)
+                  {
+                     if (iteration == mMaxIterations)
+                     {
+                        mDrawBuffer.SetPixel( i + u, j + v, 0, 0, 0 );
+                     }
+                     else
+                     {
+                        uint32_t const paletteIndex = iteration & 255;
+                        mDrawBuffer.SetPixel( i + u, j + v,
+                                              mPalette[paletteIndex][0],
+                                              mPalette[paletteIndex][1],
+                                              mPalette[paletteIndex][2]
+                        );
+                     }
+                  }
+               }
 #endif
+            }
+         }
+
+         pWorkArea->mDone = true;
+      }
+      else
+      {
+         if (!mShutdown)
+         {
+            std::unique_lock<std::mutex> lock( mSleepControlMutex );
+            mSleepControl.wait( lock );
+         }
+      }
+   }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+Vector2d PleccativeFractal::ScreenToField( int32_t const x, int32_t const y ) const
+{
+   return ScreenToField( mWidth, mHeight, x, y );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+Vector2d PleccativeFractal::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
+{
+   double const ratio = static_cast<double>(width) / height;
+   double const hScale = width < height ? mScale : mScale * ratio;
+   double const vScale = width < height ? mScale / ratio : mScale;
+
+   double const left = mCenter.GetX() - hScale * 0.5f;
+   double const top = mCenter.GetY() - vScale * 0.5f;
+
+   double const hDelta = hScale / width;
+   double const vDelta = vScale / height;
+
+   return Vector2d( hDelta * x + left, vDelta * y + top );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+Vector2i PleccativeFractal::FieldToScreen( Vector2d const& point ) const
+{
+   return FieldToScreen( mWidth, mHeight, point );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+Vector2i PleccativeFractal::FieldToScreen( int32_t const width, int32_t const height, Vector2d const& point ) const
+{
+   double const ratio = static_cast<double>(width) / height;
+   double const hScale = width < height ? mScale : mScale * ratio;
+   double const vScale = width < height ? mScale / ratio : mScale;
+
+   double const left = mCenter.GetX() - hScale * 0.5f;
+   double const top = mCenter.GetY() - vScale * 0.5f;
+
+   double const hDelta = width / hScale;
+   double const vDelta = height / vScale;
+
+   return Vector2i( static_cast<int32_t>( (point.GetX() - left) * hDelta ),
+                    static_cast<int32_t>( (point.GetY() - top) * vDelta ) );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::DrawFractal()
+{
+   if (IsDone() && mPixelSize > 1 )
+   {
+      mPixelSize >>= 1;
+
+      double const ratio = static_cast<double>(mWidth) / mHeight;
+      double const hScale = mWidth < mHeight ? mScale : mScale * ratio;
+      double const vScale = mWidth < mHeight ? mScale / ratio : mScale;
+
+      double const left = mCenter.GetX() - hScale * 0.5;
+      double const top = mCenter.GetY() - vScale * 0.5;
+
+      int32_t const pixelSize = mPixelSize;
+
+      double const hDelta = (hScale / mWidth) * pixelSize;
+      double const vDelta = (vScale / mHeight) * pixelSize;
+
+      {
+         std::lock_guard<std::mutex> lock( mJobMutex );
+
+         mWorkAreas.clear();
+         mCurrentWorkArea = 0;
+         mCancelJobs = false;
+
+         // more work areas make the UI more responsive, but can be slightly more expensive
+         constexpr uint32_t const skJobCoreMultiplier = 6;
+
+         uint32_t const jobCount = std::thread::hardware_concurrency() * skJobCoreMultiplier;
+
+         uint32_t const edgeJobCount = static_cast<uint32_t>(std::max( std::sqrt( static_cast<float>(jobCount) ), 1.f ));
+
+         uint32_t const hStepSize = std::max( 1u, (mWidth / edgeJobCount / pixelSize) * pixelSize );
+         uint32_t const vStepSize = std::max( 1u, (mHeight / edgeJobCount / pixelSize) * pixelSize );
+
+         for (uint32_t y = 0; y < mHeight; y += vStepSize)
+         {
+            for (uint32_t x = 0; x < mWidth; x += hStepSize)
+            {
+               mWorkAreas.push_back( std::make_shared< WorkArea >( x, std::min( mWidth, x + hStepSize ),
+                                                                   y, std::max( mHeight, y + vStepSize ),
+                                                                   (x / pixelSize) * hDelta + left, hDelta,
+                                                                   (y / pixelSize) * vDelta + top, vDelta
+               ) );
+            }
+         }
+
+         mSleepControl.notify_all();
       }
    }
 }
@@ -154,52 +364,66 @@ void PleccativeFractal::DrawFractal()
 //---------------------------------------------------------------------------------------------------------------------
 
 #if DRAW_ESCAPE()
-void PleccativeFractal::DrawEscape( HDC dc, int32_t const x, int32_t const y ) const
+void PleccativeFractal::DrawEscape( int32_t const x, int32_t const y )
 {
-   HPEN pen = ::CreatePen( PS_SOLID, 1, RGB( 63, 63, 128 ) );
-   HBRUSH brush = ::CreateSolidBrush( RGB( 255, 255, 200 ) );
-   ::SelectObject( dc, pen );
-   ::SelectObject( dc, brush );
-
    ComplexPf const c = ComplexPf::FromVector2f( ScreenToField( x, y ) );
    ComplexPf z = c;
+   ComplexPf previousZ = z;
 
    
    for ( uint32_t iteration = 0; iteration < 255; ++iteration)
    {
-      Vector2i const drawPosition = FieldToScreen( z.ToVector2f() );
-      if (iteration == 0)
-      {
-         ::MoveToEx( dc, drawPosition.GetX(), drawPosition.GetY(), nullptr );
-      }
-      else
-      {
-         ::LineTo( dc, drawPosition.GetX(), drawPosition.GetY() );
-      }
 
+      previousZ = z;
       z = z * z + c;
 
-       if (z.AsNormalized().Magnitude() > 100.f)
-       {
-          break;
-       }
+      // line drawing
+      {
+         Vector2i const currentPosition = FieldToScreen( z.ToVector2f() );
+         Vector2i const previousPosition = FieldToScreen( previousZ.ToVector2f() );
+
+         int32_t x0 = currentPosition.GetX();
+         int32_t y0 = currentPosition.GetY();
+         int32_t const x1 = previousPosition.GetX();
+         int32_t const y1 = previousPosition.GetY();
+
+         int32_t const dx = std::abs( x1 - x0 );
+         int32_t const sx = x0 < x1 ? 1 : -1;
+         int32_t const dy = -abs( y1 - y0 );
+         int32_t const sy = y0 < y1 ? 1 : -1;
+         int32_t error = dx + dy;
+
+         for (;;)
+         {
+            mDrawBuffer.SetPixel( x0, y0, 128, 128, 255 );
+            int32_t const e2 = error * 2;
+            if (e2 > dy)
+            {
+               if (x0 == x1)
+               {
+                  break;
+               }
+               error += dy;
+               x0 += sx;
+            }
+            if (e2 <= dx)
+            {
+               if (y0 == y1)
+               {
+                  break;
+               }
+               error += dx;
+               y0 += sy;
+            }
+         }
+      }
+
+
+      if (z.MagSquared() > 16.f)
+      {
+         break;
+      }
    }
-
-   {
-      Vector2i const drawPosition = FieldToScreen( c.ToVector2f() );
-
-      int32_t const radius = 5;
-
-      int32_t x1 = drawPosition.GetX() - radius;
-      int32_t y1 = drawPosition.GetY() - radius;
-      int32_t x2 = drawPosition.GetX() + radius;
-      int32_t y2 = drawPosition.GetY() + radius;
-
-      ::Ellipse( dc, x1, y1, x2, y2 );
-   }
-
-   ::DeleteObject( pen );
-   ::DeleteObject( brush );
 }
 #endif
 
@@ -207,6 +431,8 @@ void PleccativeFractal::DrawEscape( HDC dc, int32_t const x, int32_t const y ) c
 
 void PleccativeFractal::SetSize( uint32_t const width, uint32_t const height )
 {
+   CancelAllJobsAndWait();
+
    mWidth = width;
    mHeight = height;
    mDrawBuffer.SetSize( width, height );
@@ -221,30 +447,112 @@ DrawBuffer const & PleccativeFractal::GetDrawBuffer() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2f const& PleccativeFractal::GetCenter() const
+Vector2d const& PleccativeFractal::GetCenter() const
 {
    return mCenter;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetCenter( Vector2f const& center )
+void PleccativeFractal::SetCenter( Vector2d const& center )
 {
+   CancelAllJobsAndWait();
    mCenter = center;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-float PleccativeFractal::GetScale() const
+double PleccativeFractal::GetScale() const
 {
    return mScale;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetScale( float const scale )
+void PleccativeFractal::SetScale( double const scale )
 {
+   CancelAllJobsAndWait();
    mScale = scale;
+
+   printf( "%0.13f\n", scale );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::SetMode( EMode const mode )
+{
+   CancelAllJobsAndWait();
+   mMode = mode;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::SetJuliaValue( Vector2d const& juliaValue )
+{
+   CancelAllJobsAndWait();
+   mJuliaValue = juliaValue;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+WorkArea* PleccativeFractal::NextWorkArea()
+{
+   std::lock_guard<std::mutex> lock( mJobMutex );
+
+   if (!mWorkAreas.empty())
+   {
+      if (mCurrentWorkArea < mWorkAreas.size())
+      {
+         return mWorkAreas[mCurrentWorkArea++].get();
+      }
+   }
+
+   return nullptr;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+bool PleccativeFractal::IsDone() const
+{
+   for (std::shared_ptr<WorkArea> const& workArea : mWorkAreas)
+   {
+      if (!workArea->mDone)
+      {
+         return false;
+      }
+   }
+
+   return true;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::CancelAllJobs()
+{
+   // just declare remaining jobs done
+   std::lock_guard<std::mutex> lock( mJobMutex );
+   while (mCurrentWorkArea < mWorkAreas.size())
+   {
+      mWorkAreas[mCurrentWorkArea++]->mDone = true;;
+   }
+   // signal that all of the jobs shouldn't finish
+   mCancelJobs = true;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void PleccativeFractal::CancelAllJobsAndWait()
+{
+   CancelAllJobs();
+
+   while (!IsDone())
+   {
+      std::this_thread::yield();
+   }
+
+   mCancelJobs = false;
+   mPixelSize = 4 << 1;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+

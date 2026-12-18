@@ -12,4 +12,18 @@ What the z = z0*z0 + c fractal looks like
 
 ![Pleccative Fractal](images/PleccativeFractal.png)
 
-Everything is in single precision so it breaks down pretty quickly when zooming.
+Currently uses single precision and switches to double precision when zooming. Does not currently support deep zooms.
+
+## Usage
+
+- Left mouse click and drag to move
+- Mouse wheel to zoom
+- Press 1 for the Pleccative Mandelbrot set
+- Press 2 for the Complex Mandelbrot set
+- Press 3 for the Pleccative Julia set
+- Press 4 for the Complex Juila set
+- Right click to set the Julia value(pick a good spot from the Mandelbrot set)
+
+## Requirements
+
+Currently requires Visual Studio 2022 to compile.
