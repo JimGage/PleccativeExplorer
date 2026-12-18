@@ -14,9 +14,6 @@
 #include <mutex>
 #include <thread>
 
-// set to 1 to see escape paths for each pixel
-#define DRAW_ESCAPE() 0
-
 // set to 1 to see pleccative axes
 #define SHOW_AXES() 0
 
@@ -41,6 +38,7 @@ enum class EMode
 {
    PleccativeMandelbrot,
    ComplexMandelbrot,
+   PleccativeMandelbrotCartesianLength,
    PleccativeJulia,
    ComplexJulia
 };
@@ -65,15 +63,14 @@ public:
    void SetScale( double const scale );
 
    void SetMode( EMode const mode );
+   EMode GetMode() const;
    void SetJuliaValue( Vector2d const& juliaValue );
 
    void DrawFractal();
    void SetSize( uint32_t const width, uint32_t const height );
    DrawBuffer const & GetDrawBuffer() const;
 
-#if DRAW_ESCAPE()
-   void DrawEscape( int32_t const x, int32_t const y );
-#endif
+    std::vector< Vector2d > GenerateEscape( Vector2d const & point ) const;
 
 private:
 

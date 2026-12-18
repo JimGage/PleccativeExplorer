@@ -93,7 +93,7 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
             // why 9? because of the 1.5x multiplier?
             // (2 * 1.5) ^2 = 9
             // I will try and figure this out later
-            if (z.MagSquared() > 9.f)
+            if (z.GetMagnitudeSquared() > 9.f)
             {
                break;
             }
@@ -110,7 +110,38 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
             // why 9? because of the 1.5x multiplier?
             // (2 * 1.5) ^2 = 9
             // I will try and figure this out later
-            if (z.MagSquared() > 9.f)
+            if (z.GetMagnitudeSquared() > 9.f)
+            {
+               break;
+            }
+         }
+      }
+   }
+   else if (mMode == EMode::PleccativeMandelbrotCartesianLength)
+   {
+      if (mScale < 0.0001)
+      {
+         ComplexPd const c = ComplexPd::FromVector2d( Vector2d( x, y ) );
+         ComplexPd z = ComplexPd::Zero();
+
+         for (; iteration < mMaxIterations; ++iteration)
+         {
+            z = z * z + c;
+            if (z.ToVector2d().GetMagnitudeSquared() > 4.f)
+            {
+               break;
+            }
+         }
+      }
+      else
+      {
+         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>(x), static_cast<float>(y) ) );
+         ComplexPf z = ComplexPf::Zero();
+
+         for (; iteration < mMaxIterations; ++iteration)
+         {
+            z = z * z + c;
+            if (z.ToVector2f().GetMagnitudeSquared() > 4.f)
             {
                break;
             }
@@ -159,7 +190,7 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
          // why 9? because of the 1.5x multiplier?
          // (2 * 1.5) ^2 = 9
          // I will try and figure this out later
-         if (z.MagSquared() > 9.f)
+         if (z.GetMagnitudeSquared() > 9.f)
          {
             break;
          }
@@ -363,69 +394,65 @@ void PleccativeFractal::DrawFractal()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-#if DRAW_ESCAPE()
-void PleccativeFractal::DrawEscape( int32_t const x, int32_t const y )
+std::vector< Vector2d > PleccativeFractal::GenerateEscape( Vector2d const& point ) const
 {
-   ComplexPf const c = ComplexPf::FromVector2f( ScreenToField( x, y ) );
-   ComplexPf z = c;
-   ComplexPf previousZ = z;
+   std::vector< Vector2d > results;
+   results.reserve( 256 );
 
-   
-   for ( uint32_t iteration = 0; iteration < 255; ++iteration)
+   results.push_back( point );
+
+   if (mMode == EMode::ComplexJulia || mMode == EMode::ComplexMandelbrot)
    {
-
-      previousZ = z;
-      z = z * z + c;
-
-      // line drawing
+      std::complex c( 0.0, 0.0 );
+      std::complex z( 0.0, 0.0 );
+      if (mMode == EMode::ComplexJulia)
       {
-         Vector2i const currentPosition = FieldToScreen( z.ToVector2f() );
-         Vector2i const previousPosition = FieldToScreen( previousZ.ToVector2f() );
+         c = std::complex( mJuliaValue.GetX(), mJuliaValue.GetY() );
+         z = std::complex( point.GetX(), point.GetY() );
+      }
+      else
+      {
+         c = std::complex( point.GetX(), point.GetY() );
+      }
 
-         int32_t x0 = currentPosition.GetX();
-         int32_t y0 = currentPosition.GetY();
-         int32_t const x1 = previousPosition.GetX();
-         int32_t const y1 = previousPosition.GetY();
-
-         int32_t const dx = std::abs( x1 - x0 );
-         int32_t const sx = x0 < x1 ? 1 : -1;
-         int32_t const dy = -abs( y1 - y0 );
-         int32_t const sy = y0 < y1 ? 1 : -1;
-         int32_t error = dx + dy;
-
-         for (;;)
+      for (int32_t i = 0; i < 256; ++i)
+      {
+         z = z * z + c;
+         results.emplace_back( z.real(), z.imag() );
+         if (std::abs( z ) > 50.f)
          {
-            mDrawBuffer.SetPixel( x0, y0, 128, 128, 255 );
-            int32_t const e2 = error * 2;
-            if (e2 > dy)
-            {
-               if (x0 == x1)
-               {
-                  break;
-               }
-               error += dy;
-               x0 += sx;
-            }
-            if (e2 <= dx)
-            {
-               if (y0 == y1)
-               {
-                  break;
-               }
-               error += dx;
-               y0 += sy;
-            }
+            break;
          }
       }
+   }
+   else
+   {
+      ComplexPd c = ComplexPd::Zero();
+      ComplexPd z = ComplexPd::Zero();
 
-
-      if (z.MagSquared() > 16.f)
+      if (mMode == EMode::ComplexJulia)
       {
-         break;
+         c = ComplexPd::FromVector2d( mJuliaValue );
+         z = ComplexPd::FromVector2d( point );
+      }
+      else
+      {
+         c = ComplexPd::FromVector2d( point );
+      }
+
+      for (uint32_t iteration = 0; iteration < 256; ++iteration)
+      {
+         z = z * z + c;
+         results.push_back( z.ToVector2d() );
+         if (z.GetMagnitudeSquared() > 250.f)
+         {
+            break;
+         }
       }
    }
+
+   return results;
 }
-#endif
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -481,6 +508,13 @@ void PleccativeFractal::SetMode( EMode const mode )
 {
    CancelAllJobsAndWait();
    mMode = mode;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+EMode PleccativeFractal::GetMode() const
+{
+   return mMode;
 }
 
 //---------------------------------------------------------------------------------------------------------------------

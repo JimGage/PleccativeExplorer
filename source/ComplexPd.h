@@ -33,8 +33,8 @@ public:
    // value that is 0, I don't know if this is a good name for this operation
    ComplexPd AsNormalized() const;
 
-   double Magnitude() const;
-   double MagSquared() const;
+   double GetMagnitude() const;
+   double GetMagnitudeSquared() const;
 
 private:
    double mPositive{};     // +
