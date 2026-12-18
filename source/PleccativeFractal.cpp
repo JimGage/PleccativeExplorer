@@ -473,8 +473,6 @@ void PleccativeFractal::SetScale( double const scale )
 {
    CancelAllJobsAndWait();
    mScale = scale;
-
-   printf( "%0.13f\n", scale );
 }
 
 //---------------------------------------------------------------------------------------------------------------------

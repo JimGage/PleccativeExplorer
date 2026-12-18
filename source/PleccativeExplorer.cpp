@@ -18,7 +18,7 @@
 #define CAN_BE_RESIZED() 1
 
 // Enable the console window to see debug output
-#define ENABLE_CONSOLE() 1
+#define ENABLE_CONSOLE() 0
 
 namespace
 {
