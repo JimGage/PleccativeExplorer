@@ -75,6 +75,8 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <TreatWarningAsError>true</TreatWarningAsError>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <FloatingPointModel>Fast</FloatingPointModel>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -82,17 +84,21 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="ComplexPd.h" />
     <ClInclude Include="ComplexPf.h" />
     <ClInclude Include="DrawBuffer.h" />
     <ClInclude Include="PleccativeFractal.h" />
+    <ClInclude Include="Vector2d.h" />
     <ClInclude Include="Vector2f.h" />
     <ClInclude Include="Vector2i.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="ComplexPd.cpp" />
     <ClCompile Include="ComplexPf.cpp" />
     <ClCompile Include="PleccativeExplorer.cpp" />
     <ClCompile Include="DrawBuffer.cpp" />
     <ClCompile Include="PleccativeFractal.cpp" />
+    <ClCompile Include="Vector2d.cpp" />
     <ClCompile Include="Vector2f.cpp" />
     <ClCompile Include="Vector2i.cpp" />
   </ItemGroup>

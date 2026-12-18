@@ -16,7 +16,7 @@ DrawBuffer::~DrawBuffer()
 
 void DrawBuffer::SetPixel( uint32_t const x, uint32_t const y, uint8_t const r, uint8_t const g, uint8_t const b )
 {
-   if (mpBitmapBuffer && x < mWidth && y < mHeight)
+   if (mpBitmapBuffer && x >= 0 && y >= 0 && x < mWidth && y < mHeight)
    {
       uint32_t offset = (y * mWidth + x) * 4;
 

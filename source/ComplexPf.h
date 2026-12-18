@@ -1,7 +1,7 @@
 #pragma once
 
-#ifndef PLECCATIVE_H
-#define PLECCATIVE_H
+#ifndef COMPLEXPF_H
+#define COMPLEXPF_H
 
 class Vector2f;
 
