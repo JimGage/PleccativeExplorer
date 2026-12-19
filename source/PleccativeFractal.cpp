@@ -380,7 +380,7 @@ void PleccativeFractal::DrawFractal()
             for (uint32_t x = 0; x < mWidth; x += hStepSize)
             {
                mWorkAreas.push_back( std::make_shared< WorkArea >( x, std::min( mWidth, x + hStepSize ),
-                                                                   y, std::max( mHeight, y + vStepSize ),
+                                                                   y, std::min( mHeight, y + vStepSize ),
                                                                    (x / pixelSize) * hDelta + left, hDelta,
                                                                    (y / pixelSize) * vDelta + top, vDelta
                ) );
