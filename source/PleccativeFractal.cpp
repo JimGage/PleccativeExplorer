@@ -24,19 +24,26 @@ PleccativeFractal::PleccativeFractal()
               (kStartTop + kStartBottom) / 2.f )
    , mScale( kStartRight - kStartLeft )
 {
-   for (int32_t i = 0; i < 256; ++i)
+   for (int32_t i = 0; i < skPaletteSize; ++i)
    {
+      double const theta = 2.f * std::numbers::pi * i / skPaletteSize;
+
+      auto to_color_int = []( double const c )
+         {
+            return static_cast<uint8_t>( c * 255 );
+         };
+
       if (i & 1)
       {
-         mPalette[i][0] = 255 - static_cast<uint8_t>(i*3);
-         mPalette[i][1] = 255 - static_cast<uint8_t>(i*2);
-         mPalette[i][2] = 255 - static_cast<uint8_t>(i);
+         mPalette[i][0] = 255 - to_color_int( ( 1.f + std::sin( theta * 1.f ) ) * 0.5f );
+         mPalette[i][1] = 255 - to_color_int( ( 1.f + std::sin( theta * 7.f ) ) * 0.5f );
+         mPalette[i][2] = 255 - to_color_int( ( 1.f + std::sin( theta * 3.f ) ) * 0.5f );
       }
       else
       {
-         mPalette[i][0] = 255 - static_cast<uint8_t>( i * 3 + 20);
-         mPalette[i][1] = 255 - static_cast<uint8_t>(i * 2 + 20);
-         mPalette[i][2] = 255 - static_cast<uint8_t>(i + 20);
+         mPalette[i][0] = 255 - to_color_int( (1.f + std::sin( theta * 1.f + 0.2f )) * 0.5f );
+         mPalette[i][1] = 255 - to_color_int( (1.f + std::sin( theta * 7.f + 0.2f )) * 0.5f );
+         mPalette[i][2] = 255 - to_color_int( (1.f + std::sin( theta * 3.f + 0.2f )) * 0.5f );
       }
    }
 
@@ -263,7 +270,7 @@ void PleccativeFractal::ThreadFunction()
                      }
                      else
                      {
-                        uint32_t const paletteIndex = iteration & 255;
+                        uint32_t const paletteIndex = iteration & (skPaletteSize-1);
                         mDrawBuffer.SetPixel( i + u, j + v,
                                               mPalette[paletteIndex][0],
                                               mPalette[paletteIndex][1],
