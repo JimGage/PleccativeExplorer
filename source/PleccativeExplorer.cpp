@@ -69,6 +69,7 @@ namespace
    {
       Vector2d mLastMousePosition{ Vector2d::Zero() };
       bool mLMouseDown = false;
+      bool mRMouseDown = false;
    };
 
    MouseState gMouseState;
@@ -259,12 +260,17 @@ namespace
             pFractal->SetCenter( pFractal->GetCenter() - delta );
             gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
          }
+         else if (gMouseState.mRMouseDown)
+         {
+            pFractal->SetJuliaValue( pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) ) );
+         }
          break;
 
       case WM_LBUTTONDOWN:
          ::SetCapture( hWnd );
          gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
          gMouseState.mLMouseDown = true;
+         gMouseState.mRMouseDown = false;
          break;
 
       case WM_LBUTTONUP:
@@ -274,6 +280,19 @@ namespace
 
       case WM_RBUTTONDOWN:
          pFractal->SetJuliaValue( pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) ) );
+         if (gMouseState.mLMouseDown == false)
+         {
+            gMouseState.mRMouseDown = true;
+            ::SetCapture( hWnd );
+         }
+         break;
+
+      case WM_RBUTTONUP:
+         if (gMouseState.mRMouseDown)
+         {
+            gMouseState.mRMouseDown = false;
+            ::ReleaseCapture();
+         }
          break;
 
       case WM_KEYDOWN:
