@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
 #ifdef min
@@ -13,7 +14,6 @@
 #ifdef max
 #undef max
 #endif
-
 
 class DrawBuffer final
 {

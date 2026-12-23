@@ -1,8 +1,8 @@
-#include "PleccativeFractal.h"
+#include "application/PleccativeFractal.h"
 
-#include "ComplexPf.h"
-#include "ComplexPd.h"
-#include "Vector2i.h"
+#include "math/ComplexPf.h"
+#include "math/ComplexPd.h"
+#include "math/Vector2i.h"
 
 #include <cmath>
 #include <numbers>

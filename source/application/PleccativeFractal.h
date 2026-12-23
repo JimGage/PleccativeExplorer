@@ -3,9 +3,9 @@
 #ifndef PLECCATIVEFRACTAL_H
 #define PLECCATIVEFRACTAL_H
 
-#include "DrawBuffer.h"
-#include "Vector2d.h"
-#include "Vector2f.h"
+#include "application/DrawBuffer.h"
+#include "math/Vector2d.h"
+#include "math/Vector2f.h"
 
 #include <memory>
 #include <vector>

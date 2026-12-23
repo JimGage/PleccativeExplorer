@@ -1,66 +1,78 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Application">
+      <UniqueIdentifier>{089456cc-1870-4f01-8c24-4dc5bdb620ae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Math">
+      <UniqueIdentifier>{0a4386f9-a597-4af4-9c41-dff7c151c755}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Application\Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Application\Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Math\Header Files">
+      <UniqueIdentifier>{3db85717-c615-4c54-8555-beff87439b46}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Math\Source Files">
+      <UniqueIdentifier>{618d12a4-bcb9-4b2c-8486-e538ac4fbd6f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="ComplexPf.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="application\DrawBuffer.h">
+      <Filter>Application\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="DrawBuffer.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="application\PleccativeFractal.h">
+      <Filter>Application\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="PleccativeFractal.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="math\ComplexPd.h">
+      <Filter>Math\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Vector2f.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="math\ComplexPf.h">
+      <Filter>Math\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Vector2i.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="math\Vector2d.h">
+      <Filter>Math\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="ComplexPd.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="math\Vector2f.h">
+      <Filter>Math\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Vector2d.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="math\Vector2i.h">
+      <Filter>Math\Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ComplexPf.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="application\DrawBuffer.cpp">
+      <Filter>Application\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Vector2f.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="application\PleccativeExplorer.cpp">
+      <Filter>Application\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Vector2i.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="application\PleccativeFractal.cpp">
+      <Filter>Application\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="DrawBuffer.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="math\ComplexPd.cpp">
+      <Filter>Math\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="PleccativeExplorer.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="math\ComplexPf.cpp">
+      <Filter>Math\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="PleccativeFractal.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="math\Vector2d.cpp">
+      <Filter>Math\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ComplexPd.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="math\Vector2f.cpp">
+      <Filter>Math\Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Vector2d.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="math\Vector2i.cpp">
+      <Filter>Math\Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

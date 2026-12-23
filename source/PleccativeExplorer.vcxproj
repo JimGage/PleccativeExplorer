@@ -46,10 +46,12 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)build\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)build\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);$(SolutionDir);</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)build\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)build\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);$(SolutionDir);</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -84,23 +86,23 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="ComplexPd.h" />
-    <ClInclude Include="ComplexPf.h" />
-    <ClInclude Include="DrawBuffer.h" />
-    <ClInclude Include="PleccativeFractal.h" />
-    <ClInclude Include="Vector2d.h" />
-    <ClInclude Include="Vector2f.h" />
-    <ClInclude Include="Vector2i.h" />
+    <ClInclude Include="application\DrawBuffer.h" />
+    <ClInclude Include="application\PleccativeFractal.h" />
+    <ClInclude Include="math\ComplexPd.h" />
+    <ClInclude Include="math\ComplexPf.h" />
+    <ClInclude Include="math\Vector2d.h" />
+    <ClInclude Include="math\Vector2f.h" />
+    <ClInclude Include="math\Vector2i.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ComplexPd.cpp" />
-    <ClCompile Include="ComplexPf.cpp" />
-    <ClCompile Include="PleccativeExplorer.cpp" />
-    <ClCompile Include="DrawBuffer.cpp" />
-    <ClCompile Include="PleccativeFractal.cpp" />
-    <ClCompile Include="Vector2d.cpp" />
-    <ClCompile Include="Vector2f.cpp" />
-    <ClCompile Include="Vector2i.cpp" />
+    <ClCompile Include="application\DrawBuffer.cpp" />
+    <ClCompile Include="application\PleccativeExplorer.cpp" />
+    <ClCompile Include="application\PleccativeFractal.cpp" />
+    <ClCompile Include="math\ComplexPd.cpp" />
+    <ClCompile Include="math\ComplexPf.cpp" />
+    <ClCompile Include="math\Vector2d.cpp" />
+    <ClCompile Include="math\Vector2f.cpp" />
+    <ClCompile Include="math\Vector2i.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
