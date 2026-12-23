@@ -6,11 +6,11 @@
 #include <stdio.h>
 #include <stdint.h>
 
-#include "PleccativeFractal.h"
+#include "application/PleccativeFractal.h"
 
-#include "ComplexPf.h"
-#include "Vector2f.h"
-#include "Vector2i.h"
+#include "math/ComplexPf.h"
+#include "math/Vector2f.h"
+#include "math/Vector2i.h"
 
 //===================================================================================
 // Options that you can enable or disable
