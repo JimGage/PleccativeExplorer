@@ -90,6 +90,9 @@
     <ClInclude Include="application\PleccativeFractal.h" />
     <ClInclude Include="math\ComplexPd.h" />
     <ClInclude Include="math\ComplexPf.h" />
+    <ClInclude Include="math\TDynamicNumber.h" />
+    <ClInclude Include="math\TFixedFloat.h" />
+    <ClInclude Include="math\TFixedPoint.h" />
     <ClInclude Include="math\Vector2d.h" />
     <ClInclude Include="math\Vector2f.h" />
     <ClInclude Include="math\Vector2i.h" />
@@ -100,12 +103,16 @@
     <ClCompile Include="application\PleccativeFractal.cpp" />
     <ClCompile Include="math\ComplexPd.cpp" />
     <ClCompile Include="math\ComplexPf.cpp" />
+    <ClCompile Include="math\TDynamicNumber.cpp" />
+    <ClCompile Include="math\TFixedPoint.cpp" />
     <ClCompile Include="math\Vector2d.cpp" />
     <ClCompile Include="math\Vector2f.cpp" />
     <ClCompile Include="math\Vector2i.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
+    <None Include="math\TDynamicNumber.inl" />
+    <None Include="math\TFixedFloat.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
