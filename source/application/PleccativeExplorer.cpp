@@ -12,6 +12,8 @@
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 
+#include "math/TFixedFloat.h"
+
 //===================================================================================
 // Options that you can enable or disable
 
@@ -430,10 +432,6 @@ int APIENTRY WinMain(
    freopen_s( &oldStdOut, "CONOUT$", "wt", stdout );
    freopen_s( &oldStdErr, "CONOUT$", "wt", stderr );
 #endif
-
-   ComplexPf c = ComplexPf::FromVector2f( Vector2f( 1.f, 0.f ) );
-   c.ToVector2f();
-
    register_class( hInstance );
 
    init_instance( hInstance, nCmdShow );

@@ -87,9 +87,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="application\DrawBuffer.h" />
+    <ClInclude Include="application\IFractal.h" />
+    <ClInclude Include="application\MandelbrotFractal.h" />
     <ClInclude Include="application\PleccativeFractal.h" />
     <ClInclude Include="math\ComplexPd.h" />
     <ClInclude Include="math\ComplexPf.h" />
+    <ClInclude Include="math\TComplex2.h" />
+    <ClInclude Include="math\TComplexPleccative.h" />
     <ClInclude Include="math\TDynamicNumber.h" />
     <ClInclude Include="math\TFixedFloat.h" />
     <ClInclude Include="math\TFixedPoint.h" />
@@ -111,6 +115,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
+    <None Include="math\TComplex2.inl" />
     <None Include="math\TDynamicNumber.inl" />
     <None Include="math\TFixedFloat.inl" />
   </ItemGroup>

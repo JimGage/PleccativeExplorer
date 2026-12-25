@@ -4,10 +4,11 @@
 #include "math/ComplexPd.h"
 #include "math/Vector2i.h"
 
+#include "application/MandelbrotFractal.h"
+
 #include <cmath>
 #include <numbers>
 #include <complex>
-
 
 namespace
 {
@@ -16,6 +17,8 @@ namespace
    constexpr float kStartTop = -2.f;
    constexpr float kStartBottom = 2.f;
 }
+
+ #define SUPPORT_PERTURBATION() 0
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -157,33 +160,13 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
    }
    else if (mMode == EMode::ComplexMandelbrot)
    {
-      if (mScale < 0.0001)
+      if (mpFractalLow->HasFullRange())
       {
-         std::complex const c( x, y );
-         std::complex z( 0.0, 0.0 );
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (std::abs( z ) > 2.f)
-            {
-               break;
-            }
-         }
+         iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
       }
       else
       {
-         std::complex const c( static_cast<float>( x ), static_cast<float>( y ) );
-         std::complex z( 0.f, 0.f );
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (std::abs( z ) > 2.f)
-            {
-               break;
-            }
-         }
+         iteration = mpFractalHigh->GetIterationCount( x - mCenter.GetX(), y - mCenter.GetY(), mMaxIterations );
       }
    }
    else if (mMode == EMode::PleccativeJulia)
@@ -367,6 +350,23 @@ void PleccativeFractal::DrawFractal()
 
       {
          std::lock_guard<std::mutex> lock( mJobMutex );
+
+#if SUPPORT_PERTURBATION()
+         mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractalDeep< float > );
+         mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
+#else
+         mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractal< float > );
+         mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
+#endif
+
+         mpFractalLow->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                                  HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                                  mMaxIterations );
+
+         mpFractalHigh->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                                   HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                                   mMaxIterations );
+
 
          mWorkAreas.clear();
          mCurrentWorkArea = 0;

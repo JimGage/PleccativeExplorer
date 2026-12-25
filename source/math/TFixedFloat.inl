@@ -19,6 +19,15 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType>::TFixedFloat( TFixed const
 //---------------------------------------------------------------------------------------------------------------------
 
 template<uint32_t nWords, uint32_t nWholeWords, typename TStorageType>
+inline TFixedFloat<nWords, nWholeWords, TStorageType>::TFixedFloat( int64_t const intValue )
+   : mMantissa( TFixed::Zero() )
+{
+   *this = FromScaledMantissa( TFixed::FromInt64(intValue), 0 );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+template<uint32_t nWords, uint32_t nWholeWords, typename TStorageType>
 inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWholeWords, TStorageType>::Zero()
 {
    return TFixedFloat();
@@ -180,7 +189,7 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
       return *this;
    }
 
-   int32_t const commonExponent = ( std::max )( mExponent, rhs.mExponent );
+   int32_t const commonExponent = std::max( mExponent, rhs.mExponent );
    TFixed lhsMantissa = mMantissa;
    TFixed rhsMantissa = rhs.mMantissa;
    ScaleDown( lhsMantissa, static_cast<int64_t>( commonExponent ) - mExponent );
@@ -406,10 +415,10 @@ inline typename TFixedFloat<nWords, nWholeWords, TStorageType>::TInteger TFixedF
 {
    uint64_t const wordBits = std::numeric_limits<TStorageType>::digits;
    uint64_t const wordIndex = bitIndex / wordBits;
-   typename TInteger::TMantissa words(
-      static_cast<size_t>( wordIndex + 1 ), TStorageType( 0 ) );
-   words.back() = static_cast<TStorageType>(
-      TStorageType( 1 ) << ( bitIndex % wordBits ) );
+
+   typename TInteger::TMantissa words( static_cast<size_t>( wordIndex + 1 ), TStorageType( 0 ) );
+   words.back() = static_cast<TStorageType>( TStorageType( 1 ) << ( bitIndex % wordBits ) );
+
    return TInteger( NDynamicNumber::ESign::Positive,
                     NDynamicNumber::EClassification::RealNumber,
                     std::move( words ) );
@@ -794,17 +803,17 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
       return Zero();
    }
    int64_t const decimalScale = decimalExponent - fractionalScale;
-   long double const decimalOrder =
-      static_cast<long double>( decimalScale ) +
-      static_cast<long double>( significantDigits ) - 1.0L;
-   long double const log2Ten = 3.32192809488736234787L;
+   double const decimalOrder =
+      static_cast<double>( decimalScale ) +
+      static_cast<double>( significantDigits ) - 1.0L;
+   double const log2Ten = 3.32192809488736234787L;
    if ( decimalOrder * log2Ten >
-        static_cast<long double>(std::numeric_limits<int32_t>::max()) + 2.0L )
+        static_cast<double>(std::numeric_limits<int32_t>::max()) + 2.0 )
    {
       return Infinite( negative );
    }
-   if ( (decimalOrder + 1.0L) * log2Ten <
-        static_cast<long double>( std::numeric_limits<int32_t>::min() ) - 2.0L )
+   if ( (decimalOrder + 1.0) * log2Ten <
+        static_cast<double>( std::numeric_limits<int32_t>::min() ) - 2.0 )
    {
       return Zero();
    }
@@ -830,3 +839,95 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+
+template<uint32_t nWords, uint32_t nWholeWords, typename TStorageType>
+inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWholeWords, TStorageType>::SquareRoot() const
+{
+   // Generated with
+   // for ( int32_t i = 0; i < 128; ++i )
+   // {
+   //    double const squareValueFloat = 1.f + (i / 128.0);
+   //    double const squareRootValueFloat = std::sqrt( squareValueFloat / 2 );
+   //    uint32_t const intValue = static_cast<uint32_t>( squareRootValueFloat * 4096.0 + 0.5 );
+   // 
+   //    printf( "0x%04X, ", intValue );
+   //    if ( (i & 7) == 7 ) printf( "\n" );
+   // }
+   constexpr static uint16_t skApproximateSquareRootTable0[128] =
+   {
+      0x0B50, 0x0B5C, 0x0B67, 0x0B72, 0x0B7D, 0x0B88, 0x0B93, 0x0B9E,
+      0x0BA9, 0x0BB4, 0x0BBF, 0x0BCA, 0x0BD5, 0x0BE0, 0x0BEB, 0x0BF5,
+      0x0C00, 0x0C0B, 0x0C15, 0x0C20, 0x0C2A, 0x0C35, 0x0C3F, 0x0C4A,
+      0x0C54, 0x0C5F, 0x0C69, 0x0C73, 0x0C7D, 0x0C88, 0x0C92, 0x0C9C,
+      0x0CA6, 0x0CB0, 0x0CBA, 0x0CC4, 0x0CCE, 0x0CD8, 0x0CE2, 0x0CEC,
+      0x0CF6, 0x0D00, 0x0D0A, 0x0D14, 0x0D1D, 0x0D27, 0x0D31, 0x0D3B,
+      0x0D44, 0x0D4E, 0x0D57, 0x0D61, 0x0D6B, 0x0D74, 0x0D7E, 0x0D87,
+      0x0D91, 0x0D9A, 0x0DA3, 0x0DAD, 0x0DB6, 0x0DBF, 0x0DC9, 0x0DD2,
+      0x0DDB, 0x0DE4, 0x0DEE, 0x0DF7, 0x0E00, 0x0E09, 0x0E12, 0x0E1B,
+      0x0E24, 0x0E2D, 0x0E36, 0x0E3F, 0x0E48, 0x0E51, 0x0E5A, 0x0E63,
+      0x0E6C, 0x0E75, 0x0E7E, 0x0E87, 0x0E8F, 0x0E98, 0x0EA1, 0x0EAA,
+      0x0EB2, 0x0EBB, 0x0EC4, 0x0ECC, 0x0ED5, 0x0EDE, 0x0EE6, 0x0EEF,
+      0x0EF7, 0x0F00, 0x0F09, 0x0F11, 0x0F1A, 0x0F22, 0x0F2A, 0x0F33,
+      0x0F3B, 0x0F44, 0x0F4C, 0x0F54, 0x0F5D, 0x0F65, 0x0F6D, 0x0F76,
+      0x0F7E, 0x0F86, 0x0F8E, 0x0F97, 0x0F9F, 0x0FA7, 0x0FAF, 0x0FB7,
+      0x0FBF, 0x0FC8, 0x0FD0, 0x0FD8, 0x0FE0, 0x0FE8, 0x0FF0, 0x0FF8,
+   };
+
+   // Generated with
+   // for ( int32_t i = 0; i < 128; ++i )
+   // {
+   //    double const squareValueFloat = 1.f + (i / 128.0);
+   //    double const squareRootValueFloat = std::sqrt( squareValueFloat );
+   //    uint32_t const intValue = static_cast<uint32_t>( squareRootValueFloat * 4096.0 + 0.5 );
+   // 
+   //    printf( "0x%04X, ", intValue );
+   //    if ( (i & 7) == 7 ) printf( "\n" );
+   // }
+   constexpr static uint16_t skApproximateSquareRootTable1[128] =
+   {
+      0x1000, 0x1010, 0x1020, 0x1030, 0x1040, 0x104F, 0x105F, 0x106F,
+      0x107E, 0x108E, 0x109D, 0x10AC, 0x10BC, 0x10CB, 0x10DA, 0x10E9,
+      0x10F8, 0x1108, 0x1117, 0x1125, 0x1134, 0x1143, 0x1152, 0x1161,
+      0x1170, 0x117E, 0x118D, 0x119B, 0x11AA, 0x11B8, 0x11C7, 0x11D5,
+      0x11E3, 0x11F2, 0x1200, 0x120E, 0x121C, 0x122A, 0x1239, 0x1247,
+      0x1255, 0x1263, 0x1270, 0x127E, 0x128C, 0x129A, 0x12A8, 0x12B5,
+      0x12C3, 0x12D1, 0x12DE, 0x12EC, 0x12F9, 0x1307, 0x1314, 0x1322,
+      0x132F, 0x133C, 0x134A, 0x1357, 0x1364, 0x1371, 0x137E, 0x138B,
+      0x1399, 0x13A6, 0x13B3, 0x13C0, 0x13CD, 0x13D9, 0x13E6, 0x13F3,
+      0x1400, 0x140D, 0x141A, 0x1426, 0x1433, 0x1440, 0x144C, 0x1459,
+      0x1465, 0x1472, 0x147E, 0x148B, 0x1497, 0x14A4, 0x14B0, 0x14BD,
+      0x14C9, 0x14D5, 0x14E1, 0x14EE, 0x14FA, 0x1506, 0x1512, 0x151E,
+      0x152A, 0x1537, 0x1543, 0x154F, 0x155B, 0x1567, 0x1573, 0x157F,
+      0x158A, 0x1596, 0x15A2, 0x15AE, 0x15BA, 0x15C6, 0x15D1, 0x15DD,
+      0x15E9, 0x15F4, 0x1600, 0x160C, 0x1617, 0x1623, 0x162E, 0x163A,
+      0x1645, 0x1651, 0x165C, 0x1668, 0x1673, 0x167F, 0x168A, 0x1695,
+   };
+
+   uint32_t const byteOffset = (nWords - nWholeWords) * TFixed::storage_traits::skByteCount;
+   uint8_t const * const pMantissaByteData = mMantissa.GetInternalByteData();
+
+   uint16_t const mantissaByte = pMantissaByteData[byteOffset - 1];
+
+   TFixed mantissa = TFixed::FromInt32( mExponent & 1 ?
+      skApproximateSquareRootTable1[mantissaByte & 0x7f] :
+      skApproximateSquareRootTable0[mantissaByte & 0x7f] );
+
+   mantissa.ShiftRight( 12 );
+
+   TFixedFloat const oneHalf = TFixedFloat::FromInt32( 1 ) / TFixedFloat::FromInt32( 2 );
+
+   TFixedFloat approximation = FromScaledMantissa( mantissa, mExponent / 2 );
+
+   constexpr uint32_t skMaxIterations = NFixedPoint::msb( nWords * TFixed::storage_traits::skBitCount / 8 ) - 1;
+   for ( int32_t i = 0; i < skMaxIterations; ++i )
+   {
+      TFixedFloat const checkValue = *this / approximation; 
+      approximation = oneHalf * (approximation + checkValue);
+   }
+
+   return approximation;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+

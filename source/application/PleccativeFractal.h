@@ -7,6 +7,8 @@
 #include "math/Vector2d.h"
 #include "math/Vector2f.h"
 
+#include "application/IFractal.h"
+
 #include <memory>
 #include <vector>
 #include <atomic>
@@ -87,7 +89,7 @@ private:
    // fractal info
    Vector2d mCenter{ Vector2d( 0.0, 0.0 ) };
    double mScale{ 1.f };
-   uint32_t mMaxIterations{ 1024 * 2 };
+   uint32_t mMaxIterations{ 1024 * 1 };
    uint32_t mPixelSize{ 8 };
    EMode mMode{ EMode::PleccativeMandelbrot };
    Vector2d mJuliaValue{ Vector2d( 0.0, 0.0 ) };
@@ -100,6 +102,9 @@ private:
 
    constexpr static uint32_t skPaletteSize = 1024;
    uint8_t mPalette[skPaletteSize][3] = {};
+
+   std::unique_ptr< IFractal< float > > mpFractalLow;
+   std::unique_ptr< IFractal< double > > mpFractalHigh;
 
    // threading control
    std::mutex mJobMutex;
