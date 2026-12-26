@@ -18,7 +18,7 @@ namespace
    constexpr float kStartBottom = 2.f;
 }
 
- #define SUPPORT_PERTURBATION() 1
+ #define SUPPORT_PERTURBATION() 0
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -169,7 +169,11 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
    }
    else if (mMode == EMode::ComplexMandelbrot)
    {
-         iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
+#if SUPPORT_PERTURBATION()
+      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
+#else
+      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x), static_cast<float>(y), mMaxIterations );
+#endif
    }
    else if (mMode == EMode::PleccativeJulia)
    {
