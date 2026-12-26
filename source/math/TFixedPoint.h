@@ -440,31 +440,28 @@ public:
       return !operator>( rhs );
    }
 
-private:
+   TStorageType * InternalData() { return mInternalData; }
+   int32_t const GetInternalByteSize() const { return storage_traits::skByteCount * nWords; }
+   uint8_t * InternalByteData() { return reinterpret_cast<uint8_t *>(mInternalData); }
+   uint8_t const * GetInternalByteData() const { return reinterpret_cast<uint8_t const *>(mInternalData); }
 
    void ShiftLeft( uint32_t const shiftAmount )
    {
-      NFixedPoint::shift_left( reinterpret_cast<uint8_t*>(mInternalData), storage_traits::skByteCount * nWords, shiftAmount );
+      NFixedPoint::shift_left( reinterpret_cast<uint8_t *>(mInternalData), storage_traits::skByteCount * nWords, shiftAmount );
    }
 
    void ShiftRight( uint32_t const shiftAmount )
    {
-      NFixedPoint::shift_right( reinterpret_cast<uint8_t*>(mInternalData), storage_traits::skByteCount * nWords, shiftAmount );
+      NFixedPoint::shift_right( reinterpret_cast<uint8_t *>(mInternalData), storage_traits::skByteCount * nWords, shiftAmount );
    }
 
+private:
    explicit TFixedPoint( TStorageType const* const data )
    {
       NFixedPoint::byte_copy( reinterpret_cast<uint8_t const *>(data), InternalByteData(), nWords * storage_traits::skByteCount, nWords * storage_traits::skByteCount );
    }
 
    explicit TFixedPoint() = default;
-
-
-   TStorageType* InternalData() { return mInternalData; }
-   int32_t const GetInternalByteSize() const { return storage_traits::skByteCount * nWords; }
-   uint8_t* InternalByteData() { return reinterpret_cast<uint8_t*>(mInternalData); }
-   uint8_t const * GetInternalByteData() const { return reinterpret_cast<uint8_t const*>(mInternalData); }
-
 
    TStorageType mInternalData[nWords]{ 0 };
 
@@ -475,20 +472,6 @@ private:
 
 //------------------------------------------------------------------------------------------------------------
 // inlined implementation
-
-#if 0
-template< uint32_t nWords, uint32_t nWholeWords, typename TStorageType >
-template<typename TRationalStorageType>
-inline TFixedPoint<nWords, nWholeWords, TStorageType>
-TFixedPoint<nWords, nWholeWords, TStorageType>::FromRational(
-   TRationalNumber<TRationalStorageType> const & value )
-{
-   static_assert( std::is_same<TStorageType, TRationalStorageType>::value,
-                  "Rational and fixed-point storage types must match." );
-
-   return FromRatio( value.GetNumerator(), value.GetDenominator() );
-}
-#endif
 
 template< uint32_t nWords, uint32_t nWholeWords, typename TStorageType >
 inline TFixedPoint< nWords, nWholeWords, TStorageType> TFixedPoint< nWords, nWholeWords, TStorageType>::FromRatio(

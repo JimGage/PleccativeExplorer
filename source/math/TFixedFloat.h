@@ -1,4 +1,4 @@
-#pragma once
+ #pragma once
 
 #ifndef TFIXEDFLOAT_H
 #define TFIXEDFLOAT_H
@@ -34,7 +34,8 @@ public:
 
    TFixedFloat();
 
-   TFixedFloat( TFixed const & mantissa, int32_t const exponent );
+   explicit TFixedFloat( TFixed const & mantissa, int32_t const exponent );
+   explicit TFixedFloat( int64_t const intValue );
 
    static TFixedFloat Zero();
    static TFixedFloat One();
@@ -66,6 +67,7 @@ public:
    bool operator<=( TFixedFloat const & rhs ) const;
    bool operator>=( TFixedFloat const & rhs ) const;
 
+   TFixedFloat SquareRoot() const;
 private:
    struct NormalizedTag
    {
@@ -91,5 +93,14 @@ private:
 };
 
 #include "TFixedFloat.inl"
+
+namespace std
+{
+   template<uint32_t nWords, uint32_t nWholeWords, typename TStorageType>
+   inline TFixedFloat<nWords, nWholeWords, TStorageType> sqrt( TFixedFloat<nWords, nWholeWords, TStorageType> const & rhs )
+   {
+      return rhs.SquareRoot();
+   }
+}
 
 #endif

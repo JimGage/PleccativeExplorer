@@ -407,7 +407,6 @@ void NDynamicNumber::addition_c( uint8_t const * const lhs, uint8_t const * cons
    {
       internal_addition_c( lhs, rhs, dest, length, destLength );
    }
-
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -424,7 +423,6 @@ bool NDynamicNumber::subtraction_c( uint8_t const * const lhs, uint8_t const * c
    }
    return false;
 }
-
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -559,7 +557,4 @@ double NDynamicNumber::create_double( uint8_t const * const src, uint32_t const 
       return -*reinterpret_cast<double const *>(&intValue);
    }
    return *reinterpret_cast<double const *>(&intValue);
-
-
-   return 0.0;
 }

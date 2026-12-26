@@ -1,11 +1,13 @@
 #pragma once
 
-#ifndef PLECCATIVEFRACTAL_H
-#define PLECCATIVEFRACTAL_H
+#ifndef FRACTALGENERATOR_H
+#define FRACTALGENERATOR_H
 
 #include "application/DrawBuffer.h"
 #include "math/Vector2d.h"
 #include "math/Vector2f.h"
+
+#include "application/IFractal.h"
 
 #include <memory>
 #include <vector>
@@ -43,12 +45,12 @@ enum class EMode
    ComplexJulia
 };
 
-class PleccativeFractal final
+class FractalGenerator final
 {
 public:
 
-   PleccativeFractal();
-   ~PleccativeFractal();
+   FractalGenerator();
+   ~FractalGenerator();
 
    Vector2d ScreenToField( int32_t const x, int32_t const y ) const;
    Vector2i FieldToScreen( Vector2d const& point ) const;
@@ -100,6 +102,9 @@ private:
 
    constexpr static uint32_t skPaletteSize = 1024;
    uint8_t mPalette[skPaletteSize][3] = {};
+
+   std::unique_ptr< IFractal< float > > mpFractalLow;
+   std::unique_ptr< IFractal< double > > mpFractalHigh;
 
    // threading control
    std::mutex mJobMutex;

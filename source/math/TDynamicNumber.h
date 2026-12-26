@@ -171,7 +171,7 @@ namespace NDynamicNumber
 
 // class with arbitrary precision and size
 
-template<typename TStorageType = uint8 >
+template<typename TStorageType = uint8_t >
 class TDynamicNumber
 {
 public:

@@ -1,13 +1,14 @@
-#include "application/PleccativeFractal.h"
+#include "application/FractalGenerator.h"
 
 #include "math/ComplexPf.h"
 #include "math/ComplexPd.h"
 #include "math/Vector2i.h"
 
+#include "application/MandelbrotFractal.h"
+
 #include <cmath>
 #include <numbers>
 #include <complex>
-
 
 namespace
 {
@@ -17,9 +18,11 @@ namespace
    constexpr float kStartBottom = 2.f;
 }
 
+ #define SUPPORT_PERTURBATION() 0
+
 //---------------------------------------------------------------------------------------------------------------------
 
-PleccativeFractal::PleccativeFractal()
+FractalGenerator::FractalGenerator()
    : mCenter( (kStartLeft + kStartRight) / 2.f,
               (kStartTop + kStartBottom) / 2.f )
    , mScale( kStartRight - kStartLeft )
@@ -47,6 +50,15 @@ PleccativeFractal::PleccativeFractal()
       }
    }
 
+
+#if SUPPORT_PERTURBATION()
+   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractalDeep< float > );
+   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
+#else
+   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractal< float > );
+   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
+#endif
+
    // jobs
    uint32_t const numProcessors = std::thread::hardware_concurrency();
 
@@ -59,7 +71,7 @@ PleccativeFractal::PleccativeFractal()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-PleccativeFractal::~PleccativeFractal()
+FractalGenerator::~FractalGenerator()
 {
    CancelAllJobsAndWait();
    mShutdown = true;
@@ -77,7 +89,7 @@ PleccativeFractal::~PleccativeFractal()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) const
+uint32_t FractalGenerator::GetIterationCount( double const x, double const y ) const
 {
    // Need to look into Perturbation
    // https://medium.com/@michaelstebel/how-perturbation-theory-and-the-taylor-series-make-extreme-fractal-zooms-possible-2dfa9515b8cc
@@ -157,34 +169,11 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
    }
    else if (mMode == EMode::ComplexMandelbrot)
    {
-      if (mScale < 0.0001)
-      {
-         std::complex const c( x, y );
-         std::complex z( 0.0, 0.0 );
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (std::abs( z ) > 2.f)
-            {
-               break;
-            }
-         }
-      }
-      else
-      {
-         std::complex const c( static_cast<float>( x ), static_cast<float>( y ) );
-         std::complex z( 0.f, 0.f );
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (std::abs( z ) > 2.f)
-            {
-               break;
-            }
-         }
-      }
+#if SUPPORT_PERTURBATION()
+      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
+#else
+      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x), static_cast<float>(y), mMaxIterations );
+#endif
    }
    else if (mMode == EMode::PleccativeJulia)
    {
@@ -223,7 +212,7 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::ThreadFunction()
+void FractalGenerator::ThreadFunction()
 {
    while (mShutdown == false)
    {
@@ -298,14 +287,14 @@ void PleccativeFractal::ThreadFunction()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d PleccativeFractal::ScreenToField( int32_t const x, int32_t const y ) const
+Vector2d FractalGenerator::ScreenToField( int32_t const x, int32_t const y ) const
 {
    return ScreenToField( mWidth, mHeight, x, y );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d PleccativeFractal::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
+Vector2d FractalGenerator::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
 {
    double const ratio = static_cast<double>(width) / height;
    double const hScale = width < height ? mScale : mScale * ratio;
@@ -322,14 +311,14 @@ Vector2d PleccativeFractal::ScreenToField( int32_t const width, int32_t const he
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2i PleccativeFractal::FieldToScreen( Vector2d const& point ) const
+Vector2i FractalGenerator::FieldToScreen( Vector2d const& point ) const
 {
    return FieldToScreen( mWidth, mHeight, point );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2i PleccativeFractal::FieldToScreen( int32_t const width, int32_t const height, Vector2d const& point ) const
+Vector2i FractalGenerator::FieldToScreen( int32_t const width, int32_t const height, Vector2d const& point ) const
 {
    double const ratio = static_cast<double>(width) / height;
    double const hScale = width < height ? mScale : mScale * ratio;
@@ -347,7 +336,7 @@ Vector2i PleccativeFractal::FieldToScreen( int32_t const width, int32_t const he
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::DrawFractal()
+void FractalGenerator::DrawFractal()
 {
    if (IsDone() && mPixelSize > 1 )
    {
@@ -401,7 +390,7 @@ void PleccativeFractal::DrawFractal()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-std::vector< Vector2d > PleccativeFractal::GenerateEscape( Vector2d const& point ) const
+std::vector< Vector2d > FractalGenerator::GenerateEscape( Vector2d const& point ) const
 {
    std::vector< Vector2d > results;
    results.reserve( 256 );
@@ -463,7 +452,7 @@ std::vector< Vector2d > PleccativeFractal::GenerateEscape( Vector2d const& point
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetSize( uint32_t const width, uint32_t const height )
+void FractalGenerator::SetSize( uint32_t const width, uint32_t const height )
 {
    CancelAllJobsAndWait();
 
@@ -474,36 +463,46 @@ void PleccativeFractal::SetSize( uint32_t const width, uint32_t const height )
 
 //---------------------------------------------------------------------------------------------------------------------
 
-DrawBuffer const & PleccativeFractal::GetDrawBuffer() const
+DrawBuffer const & FractalGenerator::GetDrawBuffer() const
 {
    return mDrawBuffer;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d const& PleccativeFractal::GetCenter() const
+Vector2d const& FractalGenerator::GetCenter() const
 {
    return mCenter;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetCenter( Vector2d const& center )
+void FractalGenerator::SetCenter( Vector2d const& center )
 {
    CancelAllJobsAndWait();
    mCenter = center;
+
+   mpFractalLow->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                            HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                            HighPrecisionFloat::FromFloatDouble( mScale ),
+                            mMaxIterations );
+
+   mpFractalHigh->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                             HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                             HighPrecisionFloat::FromFloatDouble( mScale ),
+                             mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-double PleccativeFractal::GetScale() const
+double FractalGenerator::GetScale() const
 {
    return mScale;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetScale( double const scale )
+void FractalGenerator::SetScale( double const scale )
 {
    CancelAllJobsAndWait();
    mScale = scale;
@@ -511,7 +510,7 @@ void PleccativeFractal::SetScale( double const scale )
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetMode( EMode const mode )
+void FractalGenerator::SetMode( EMode const mode )
 {
    CancelAllJobsAndWait();
    mMode = mode;
@@ -519,14 +518,14 @@ void PleccativeFractal::SetMode( EMode const mode )
 
 //---------------------------------------------------------------------------------------------------------------------
 
-EMode PleccativeFractal::GetMode() const
+EMode FractalGenerator::GetMode() const
 {
    return mMode;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::SetJuliaValue( Vector2d const& juliaValue )
+void FractalGenerator::SetJuliaValue( Vector2d const& juliaValue )
 {
    CancelAllJobsAndWait();
    mJuliaValue = juliaValue;
@@ -534,7 +533,7 @@ void PleccativeFractal::SetJuliaValue( Vector2d const& juliaValue )
 
 //---------------------------------------------------------------------------------------------------------------------
 
-WorkArea* PleccativeFractal::NextWorkArea()
+WorkArea* FractalGenerator::NextWorkArea()
 {
    std::lock_guard<std::mutex> lock( mJobMutex );
 
@@ -551,7 +550,7 @@ WorkArea* PleccativeFractal::NextWorkArea()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-bool PleccativeFractal::IsDone() const
+bool FractalGenerator::IsDone() const
 {
    for (std::shared_ptr<WorkArea> const& workArea : mWorkAreas)
    {
@@ -566,7 +565,7 @@ bool PleccativeFractal::IsDone() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::CancelAllJobs()
+void FractalGenerator::CancelAllJobs()
 {
    // just declare remaining jobs done
    std::lock_guard<std::mutex> lock( mJobMutex );
@@ -580,7 +579,7 @@ void PleccativeFractal::CancelAllJobs()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void PleccativeFractal::CancelAllJobsAndWait()
+void FractalGenerator::CancelAllJobsAndWait()
 {
    CancelAllJobs();
 

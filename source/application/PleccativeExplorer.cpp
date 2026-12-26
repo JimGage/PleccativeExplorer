@@ -6,11 +6,13 @@
 #include <stdio.h>
 #include <stdint.h>
 
-#include "application/PleccativeFractal.h"
+#include "application/FractalGenerator.h"
 
 #include "math/ComplexPf.h"
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
+
+#include "math/TFixedFloat.h"
 
 //===================================================================================
 // Options that you can enable or disable
@@ -38,7 +40,7 @@ namespace
 
 namespace
 {
-   TCHAR const* const skClassName = _T( "ComplexTest" );
+   TCHAR const* const skClassName = _T( "PleccativeTest" );
    TCHAR const* const skWindowTitle = _T( "PleccativeTest" );
 
    // ---------------------
@@ -90,13 +92,13 @@ namespace
 
    LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
    {
-      PleccativeFractal* const pFractal = reinterpret_cast<PleccativeFractal*>(::GetWindowLongPtr( hWnd, GWLP_USERDATA ));
+      FractalGenerator* const pFractal = reinterpret_cast<FractalGenerator*>(::GetWindowLongPtr( hWnd, GWLP_USERDATA ));
 
       switch (message)
       {
       case WM_CREATE:
          ::SetTimer( hWnd, 1, skTimerMilliseconds, NULL );
-         ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new PleccativeFractal) );
+         ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new FractalGenerator) );
 
          gGlobalFont = CreateFont( 24, 0, 0, 0, FW_DONTCARE, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS,
                                       CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, VARIABLE_PITCH, TEXT( "Arial" ) );
@@ -430,10 +432,6 @@ int APIENTRY WinMain(
    freopen_s( &oldStdOut, "CONOUT$", "wt", stdout );
    freopen_s( &oldStdErr, "CONOUT$", "wt", stderr );
 #endif
-
-   ComplexPf c = ComplexPf::FromVector2f( Vector2f( 1.f, 0.f ) );
-   c.ToVector2f();
-
    register_class( hInstance );
 
    init_instance( hInstance, nCmdShow );

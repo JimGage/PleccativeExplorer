@@ -30,9 +30,6 @@
     <ClInclude Include="application\DrawBuffer.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="application\PleccativeFractal.h">
-      <Filter>Application\Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="math\ComplexPd.h">
       <Filter>Math\Header Files</Filter>
     </ClInclude>
@@ -48,15 +45,36 @@
     <ClInclude Include="math\Vector2i.h">
       <Filter>Math\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="application\IFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="math\TComplex2.h">
+      <Filter>Math\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="math\TComplexPleccative.h">
+      <Filter>Math\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="math\TDynamicNumber.h">
+      <Filter>Math\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="math\TFixedFloat.h">
+      <Filter>Math\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="math\TFixedPoint.h">
+      <Filter>Math\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="application\MandelbrotFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="application\FractalGenerator.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp">
       <Filter>Application\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="application\PleccativeExplorer.cpp">
-      <Filter>Application\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="application\PleccativeFractal.cpp">
       <Filter>Application\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="math\ComplexPd.cpp">
@@ -74,8 +92,26 @@
     <ClCompile Include="math\Vector2i.cpp">
       <Filter>Math\Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="math\TDynamicNumber.cpp">
+      <Filter>Math\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="math\TFixedPoint.cpp">
+      <Filter>Math\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="application\FractalGenerator.cpp">
+      <Filter>Application\Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
+    <None Include="math\TComplex2.inl">
+      <Filter>Math\Header Files</Filter>
+    </None>
+    <None Include="math\TDynamicNumber.inl">
+      <Filter>Math\Header Files</Filter>
+    </None>
+    <None Include="math\TFixedFloat.inl">
+      <Filter>Math\Header Files</Filter>
+    </None>
   </ItemGroup>
 </Project>
