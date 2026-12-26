@@ -30,9 +30,6 @@
     <ClInclude Include="application\DrawBuffer.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="application\PleccativeFractal.h">
-      <Filter>Application\Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="math\ComplexPd.h">
       <Filter>Math\Header Files</Filter>
     </ClInclude>
@@ -69,15 +66,15 @@
     <ClInclude Include="application\MandelbrotFractal.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="application\FractalGenerator.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp">
       <Filter>Application\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="application\PleccativeExplorer.cpp">
-      <Filter>Application\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="application\PleccativeFractal.cpp">
       <Filter>Application\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="math\ComplexPd.cpp">
@@ -100,6 +97,9 @@
     </ClCompile>
     <ClCompile Include="math\TFixedPoint.cpp">
       <Filter>Math\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="application\FractalGenerator.cpp">
+      <Filter>Application\Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

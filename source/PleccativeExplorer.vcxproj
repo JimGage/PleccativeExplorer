@@ -87,9 +87,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="application\DrawBuffer.h" />
+    <ClInclude Include="application\FractalGenerator.h" />
     <ClInclude Include="application\IFractal.h" />
     <ClInclude Include="application\MandelbrotFractal.h" />
-    <ClInclude Include="application\PleccativeFractal.h" />
     <ClInclude Include="math\ComplexPd.h" />
     <ClInclude Include="math\ComplexPf.h" />
     <ClInclude Include="math\TComplex2.h" />
@@ -103,8 +103,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp" />
+    <ClCompile Include="application\FractalGenerator.cpp" />
     <ClCompile Include="application\PleccativeExplorer.cpp" />
-    <ClCompile Include="application\PleccativeFractal.cpp" />
     <ClCompile Include="math\ComplexPd.cpp" />
     <ClCompile Include="math\ComplexPf.cpp" />
     <ClCompile Include="math\TDynamicNumber.cpp" />
