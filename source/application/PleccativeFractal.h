@@ -89,7 +89,7 @@ private:
    // fractal info
    Vector2d mCenter{ Vector2d( 0.0, 0.0 ) };
    double mScale{ 1.f };
-   uint32_t mMaxIterations{ 1024 * 1 };
+   uint32_t mMaxIterations{ 1024 * 2 };
    uint32_t mPixelSize{ 8 };
    EMode mMode{ EMode::PleccativeMandelbrot };
    Vector2d mJuliaValue{ Vector2d( 0.0, 0.0 ) };

@@ -18,7 +18,7 @@ namespace
    constexpr float kStartBottom = 2.f;
 }
 
- #define SUPPORT_PERTURBATION() 0
+ #define SUPPORT_PERTURBATION() 1
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -49,6 +49,15 @@ PleccativeFractal::PleccativeFractal()
          mPalette[i][2] = 255 - to_color_int( (1.f + std::sin( theta * 3.f + 0.2f )) * 0.5f );
       }
    }
+
+
+#if SUPPORT_PERTURBATION()
+   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractalDeep< float > );
+   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
+#else
+   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractal< float > );
+   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
+#endif
 
    // jobs
    uint32_t const numProcessors = std::thread::hardware_concurrency();
@@ -160,14 +169,7 @@ uint32_t PleccativeFractal::GetIterationCount( double const x, double const y ) 
    }
    else if (mMode == EMode::ComplexMandelbrot)
    {
-      if (mpFractalLow->HasFullRange())
-      {
          iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
-      }
-      else
-      {
-         iteration = mpFractalHigh->GetIterationCount( x - mCenter.GetX(), y - mCenter.GetY(), mMaxIterations );
-      }
    }
    else if (mMode == EMode::PleccativeJulia)
    {
@@ -351,23 +353,6 @@ void PleccativeFractal::DrawFractal()
       {
          std::lock_guard<std::mutex> lock( mJobMutex );
 
-#if SUPPORT_PERTURBATION()
-         mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractalDeep< float > );
-         mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
-#else
-         mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractal< float > );
-         mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
-#endif
-
-         mpFractalLow->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
-                                  HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
-                                  mMaxIterations );
-
-         mpFractalHigh->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
-                                   HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
-                                   mMaxIterations );
-
-
          mWorkAreas.clear();
          mCurrentWorkArea = 0;
          mCancelJobs = false;
@@ -492,6 +477,16 @@ void PleccativeFractal::SetCenter( Vector2d const& center )
 {
    CancelAllJobsAndWait();
    mCenter = center;
+
+   mpFractalLow->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                            HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                            HighPrecisionFloat::FromFloatDouble( mScale ),
+                            mMaxIterations );
+
+   mpFractalHigh->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
+                             HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
+                             HighPrecisionFloat::FromFloatDouble( mScale ),
+                             mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
