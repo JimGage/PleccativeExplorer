@@ -805,8 +805,8 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
    int64_t const decimalScale = decimalExponent - fractionalScale;
    double const decimalOrder =
       static_cast<double>( decimalScale ) +
-      static_cast<double>( significantDigits ) - 1.0L;
-   double const log2Ten = 3.32192809488736234787L;
+      static_cast<double>( significantDigits ) - 1.0;
+   double const log2Ten = 3.32192809488736234787;
    if ( decimalOrder * log2Ten >
         static_cast<double>(std::numeric_limits<int32_t>::max()) + 2.0 )
    {

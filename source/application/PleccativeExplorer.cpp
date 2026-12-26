@@ -69,7 +69,7 @@ namespace
 
    struct MouseState
    {
-      Vector2d mLastMousePosition{ Vector2d::Zero() };
+      HighPrecisionComplex mLastMousePosition{ HighPrecisionComplex::Zero() };
       bool mLMouseDown = false;
       bool mRMouseDown = false;
    };
@@ -234,15 +234,15 @@ namespace
          POINT pt = { x, y };
          ::ScreenToClient( hWnd, &pt );
 
-         Vector2d const mousePos = pFractal->ScreenToField( width, height, pt.x, pt.y );
+         HighPrecisionComplex const mousePos = pFractal->ScreenToField( width, height, pt.x, pt.y );
 
-         double const oldScale = pFractal->GetScale();
-         double const newScale = oldScale * (1.f - ((wheel_delta / 120.f) / 10.f));
+         HighPrecisionFloat const oldScale = pFractal->GetScale();
+         HighPrecisionFloat const newScale = oldScale * HighPrecisionFloat::FromFloatDouble(1.f - ((wheel_delta / 120.f) / 10.f));
 
-         double const scaleRatio = newScale / oldScale;
+         HighPrecisionFloat const scaleRatio = newScale / oldScale;
 
-         Vector2d const oldCenter( pFractal->GetCenter() );
-         Vector2d const newCenter = ((oldCenter - mousePos) * scaleRatio) + mousePos;
+         HighPrecisionComplex const oldCenter( pFractal->GetCenter() );
+         HighPrecisionComplex const newCenter = ((oldCenter - mousePos) * scaleRatio) + mousePos;
 
          pFractal->SetCenter( newCenter );
          pFractal->SetScale( newScale );
@@ -256,9 +256,9 @@ namespace
       case WM_MOUSEMOVE:
          if (gMouseState.mLMouseDown)
          {
-            Vector2d const currentPosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
+            HighPrecisionComplex const currentPosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
 
-            Vector2d const delta = currentPosition - gMouseState.mLastMousePosition;
+            HighPrecisionComplex const delta = currentPosition - gMouseState.mLastMousePosition;
             pFractal->SetCenter( pFractal->GetCenter() - delta );
             gMouseState.mLastMousePosition = pFractal->ScreenToField( GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) );
          }
@@ -325,12 +325,12 @@ namespace
          }
          if (wParam == VK_OEM_MINUS)
          {
-            double const newScale = pFractal->GetScale() / 0.95f;
+            HighPrecisionFloat const newScale = pFractal->GetScale() / HighPrecisionFloat::FromFloatDouble( 0.95f );
             pFractal->SetScale( newScale );
          }
          if (wParam == VK_OEM_PLUS)
          {
-            double const newScale = pFractal->GetScale() * 0.95f;
+            HighPrecisionFloat const newScale = pFractal->GetScale() * HighPrecisionFloat::FromFloatDouble( 0.95f );
             pFractal->SetScale( newScale );
          }
          break;

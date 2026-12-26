@@ -14,6 +14,11 @@ class MandelbrotFractal final : public IFractal< TDataType >
 public:
    using TComplex = TComplex2< TDataType >;
 
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
+                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   {
+   }
+
    virtual void SetCenter( [[maybe_unused]] HighPrecisionFloat const & x,
                            [[maybe_unused]] HighPrecisionFloat const & y,
                            [[maybe_unused]] HighPrecisionFloat const & scale,
@@ -47,6 +52,10 @@ public:
 
 //---------------------------------------------------------------------------------------------------------------------
 
+// https://medium.com/@michaelstebel/how-perturbation-theory-and-the-taylor-series-make-extreme-fractal-zooms-possible-2dfa9515b8cc
+// https://philthompson.me/2022/Perturbation-Theory-and-the-Mandelbrot-set.html
+// https://en.wikibooks.org/wiki/Fractals/perturbation
+
 template< typename TDataType >
 class MandelbrotFractalDeep final : public IFractal<TDataType>
 {
@@ -54,50 +63,28 @@ public:
    using THighComplex = TComplex2< HighPrecisionFloat >;
    using TLowComplex = TComplex2< TDataType >;
 
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
+                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   {
+   }
+
    virtual void SetCenter( HighPrecisionFloat const & x, 
                            HighPrecisionFloat const & y, 
-                           HighPrecisionFloat const & scale,
+                           [[maybe_unused]]HighPrecisionFloat const & scale,
                            uint32_t const maxIteration ) override
    {
       mCenterOffset = TLowComplex::Zero();
+      THighComplex const center( x, y );
       mReferenceOrbits.clear();
-      GenerateOrbits( THighComplex( x, y ), maxIteration, mReferenceOrbits );
+      GenerateOrbits( center, maxIteration, mReferenceOrbits );
 
-      if ( mReferenceOrbits.size() < maxIteration * 4 / 3 )
+      if ( mReferenceOrbits.size() < maxIteration )
       {
-         mHasFullRange = false;
-         std::vector< TLowComplex > alternateOrbits;
-         // need to search for a better center location
-         for ( double searchY = -0.5; searchY <= 0.5; searchY += 0.125 )
-         {
-            for ( double searchX = -0.5; searchX <= 0.5; searchX += 0.125 )
-            {
-               HighPrecisionFloat const deltaX = HighPrecisionFloat::FromFloatDouble( searchX ) * scale;
-               HighPrecisionFloat const deltaY = HighPrecisionFloat::FromFloatDouble( searchY ) * scale;
-               HighPrecisionFloat const newX = x + deltaX;
-               HighPrecisionFloat const newY = y + deltaY;
-
-               GenerateOrbits( THighComplex( newX, newY ), maxIteration, alternateOrbits );
-
-               if ( alternateOrbits.size() > mReferenceOrbits.size() )
-               {
-                  mReferenceOrbits = std::move( alternateOrbits );
-                  mCenterOffset = TLowComplex( TDataType( deltaX.AsFloatDouble() ),
-                                               TDataType( deltaY.AsFloatDouble() ) );
-               }
-
-               if ( mReferenceOrbits.size() > maxIteration * 4 / 3 )
-               {
-                  mHasFullRange = false;
-                  break;
-               }
-            }
-
-            if ( mReferenceOrbits.size() > maxIteration * 4 / 3 )
-            {
-               break;
-            }
-         }
+         THighComplex const newCenter = FindMinibrot( center, maxIteration );
+         GenerateOrbits( newCenter, maxIteration, mReferenceOrbits );
+         THighComplex const centerDelta = newCenter - center;
+         mCenterOffset = TLowComplex( TDataType( centerDelta.GetRealValue().AsFloatDouble() ),
+                                      TDataType( centerDelta.GetImaginaryValue().AsFloatDouble() ) );
       }
    }
 
@@ -113,7 +100,7 @@ public:
          deltaZ = nextDeltaZ;
          TLowComplex const z = mReferenceOrbits[iteration] + deltaZ;
 
-         if ( (z.GetRealValue() * z.GetRealValue() + z.GetImaginaryValue() * z.GetImaginaryValue()) > 4 )
+         if ( z.GetMagnitudeSquared() > 4 )
          {
             return iteration;
          }
@@ -154,6 +141,69 @@ private:
 
          z = z * z + c;
       }
+   }
+
+   THighComplex FindMinibrot( THighComplex const & center,
+                              uint32_t const maxIteration,
+                              int32_t const maxNewtonSteps = 50 ) const
+   {
+      int32_t period = 1;
+      
+      // find period
+      {
+         THighComplex z = THighComplex::Zero();
+         HighPrecisionFloat minDist = HighPrecisionFloat::FromInt32( 10000 );
+
+         for ( uint32_t n = 1; n < maxIteration; ++n )
+         {
+            z = z * z + center;
+
+            HighPrecisionFloat const distSquared = z.GetMagnitudeSquared();
+            if ( distSquared > HighPrecisionFloat::FromInt32( 1000000 ) )
+            {
+               break;
+            }
+
+            if ( distSquared < minDist )
+            {
+               period = n;
+               minDist = distSquared;
+            }
+         }
+      }
+
+      // use newton's method to find local minimum
+      HighPrecisionFloat const kTwo = HighPrecisionFloat::FromInt32( 2 );
+      HighPrecisionFloat const kEpsilon = HighPrecisionFloat::FromFloatDouble( 1.0e-60 );
+      THighComplex c = center;
+
+      for ( int32_t step = 0; step < maxNewtonSteps; ++step )
+      {
+         THighComplex z = THighComplex::Zero();
+         THighComplex dz = THighComplex::Zero();
+
+         // calculate radius and derivative
+         for ( size_t n = 0; n < period; ++n )
+         {
+            dz = z * dz * kTwo + THighComplex::R();
+            z = z * z + c;
+         }
+
+         if ( dz.GetImaginaryValue().IsZero() && dz.GetRealValue().IsZero() )
+         {
+            break;
+         }
+
+         THighComplex const delta = z / dz;
+         c = c - delta;
+
+         if ( delta.GetMagnitudeSquared() < kEpsilon )
+         {
+            break;
+         }
+      }
+
+      return c;
    }
 
    std::vector< TLowComplex > mReferenceOrbits;

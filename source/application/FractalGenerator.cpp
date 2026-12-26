@@ -1,10 +1,12 @@
 #include "application/FractalGenerator.h"
 
+#include "application/MandelbrotFractal.h"
+#include "application/JuliaFractal.h"
+#include "application/PleccativeMandelbrotFractal.h"
+
 #include "math/ComplexPf.h"
 #include "math/ComplexPd.h"
 #include "math/Vector2i.h"
-
-#include "application/MandelbrotFractal.h"
 
 #include <cmath>
 #include <numbers>
@@ -23,9 +25,9 @@ namespace
 //---------------------------------------------------------------------------------------------------------------------
 
 FractalGenerator::FractalGenerator()
-   : mCenter( (kStartLeft + kStartRight) / 2.f,
-              (kStartTop + kStartBottom) / 2.f )
-   , mScale( kStartRight - kStartLeft )
+   : mCenter( HighPrecisionFloat::FromFloatDouble( (kStartLeft + kStartRight) / 2.f ),
+              HighPrecisionFloat::FromFloatDouble( (kStartTop + kStartBottom) / 2.f ) )
+   , mScale( HighPrecisionFloat::FromFloatDouble( kStartRight - kStartLeft ) )
 {
    for (int32_t i = 0; i < skPaletteSize; ++i)
    {
@@ -50,15 +52,6 @@ FractalGenerator::FractalGenerator()
       }
    }
 
-
-#if SUPPORT_PERTURBATION()
-   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractalDeep< float > );
-   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
-#else
-   mpFractalLow = std::unique_ptr< IFractal< float > >( new MandelbrotFractal< float > );
-   mpFractalHigh = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
-#endif
-
    // jobs
    uint32_t const numProcessors = std::thread::hardware_concurrency();
 
@@ -66,7 +59,12 @@ FractalGenerator::FractalGenerator()
    {
       mThreads.emplace_back( [&]() { ThreadFunction(); } );
    }
-
+#if 0
+   mCenter = HighPrecisionComplex( HighPrecisionFloat::FromString( "-1.74994586497557459407526067070056751381831316047338915106921726371136286375" ),
+                                   HighPrecisionFloat::FromString(  "-0.00000008520885396046443347319097254729494707689652166633384350446916846" ) );
+   mScale = HighPrecisionFloat::FromString("2.76e-67");
+#endif
+   SetMode( mMode );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -91,121 +89,7 @@ FractalGenerator::~FractalGenerator()
 
 uint32_t FractalGenerator::GetIterationCount( double const x, double const y ) const
 {
-   // Need to look into Perturbation
-   // https://medium.com/@michaelstebel/how-perturbation-theory-and-the-taylor-series-make-extreme-fractal-zooms-possible-2dfa9515b8cc
-   // https://philthompson.me/2022/Perturbation-Theory-and-the-Mandelbrot-set.html
-   // https://en.wikibooks.org/wiki/Fractals/perturbation
-
-
-   uint32_t iteration = 0;
-
-   if (mMode == EMode::PleccativeMandelbrot)
-   {
-      if (mScale < 0.0001)
-      {
-         ComplexPd const c = ComplexPd::FromVector2d( Vector2d( x, y ) );
-         ComplexPd z = ComplexPd::Zero();
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            // why 9? because of the 1.5x multiplier?
-            // (2 * 1.5) ^2 = 9
-            // I will try and figure this out later
-            if (z.GetMagnitudeSquared() > 9.f)
-            {
-               break;
-            }
-         }
-      }
-      else
-      {
-         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>( x ), static_cast<float>( y ) ) );
-         ComplexPf z = ComplexPf::Zero();
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            // why 9? because of the 1.5x multiplier?
-            // (2 * 1.5) ^2 = 9
-            // I will try and figure this out later
-            if (z.GetMagnitudeSquared() > 9.f)
-            {
-               break;
-            }
-         }
-      }
-   }
-   else if (mMode == EMode::PleccativeMandelbrotCartesianLength)
-   {
-      if (mScale < 0.0001)
-      {
-         ComplexPd const c = ComplexPd::FromVector2d( Vector2d( x, y ) );
-         ComplexPd z = ComplexPd::Zero();
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (z.ToVector2d().GetMagnitudeSquared() > 4.f)
-            {
-               break;
-            }
-         }
-      }
-      else
-      {
-         ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>(x), static_cast<float>(y) ) );
-         ComplexPf z = ComplexPf::Zero();
-
-         for (; iteration < mMaxIterations; ++iteration)
-         {
-            z = z * z + c;
-            if (z.ToVector2f().GetMagnitudeSquared() > 4.f)
-            {
-               break;
-            }
-         }
-      }
-   }
-   else if (mMode == EMode::ComplexMandelbrot)
-   {
-#if SUPPORT_PERTURBATION()
-      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x - mCenter.GetX()), static_cast<float>(y - mCenter.GetY()), mMaxIterations );
-#else
-      iteration = mpFractalLow->GetIterationCount( static_cast<float>(x), static_cast<float>(y), mMaxIterations );
-#endif
-   }
-   else if (mMode == EMode::PleccativeJulia)
-   {
-      ComplexPd const c = ComplexPd::FromVector2d( mJuliaValue );
-      ComplexPd z = ComplexPd::FromVector2d( Vector2d( x, y ) );
-
-      for (; iteration < mMaxIterations; ++iteration)
-      {
-         z = z * z + c;
-         // why 9? because of the 1.5x multiplier?
-         // (2 * 1.5) ^2 = 9
-         // I will try and figure this out later
-         if (z.GetMagnitudeSquared() > 9.f)
-         {
-            break;
-         }
-      }
-   }
-   else if (mMode == EMode::ComplexJulia)
-   {
-      std::complex const c( mJuliaValue.GetX(), mJuliaValue.GetY());
-      std::complex z( x, y );
-
-      for (; iteration < mMaxIterations; ++iteration)
-      {
-         z = z * z + c;
-         if (std::abs( z ) > 2.f)
-         {
-            break;
-         }
-      }
-   }
+   uint32_t const iteration = mpFractal->GetIterationCount( x, y, mMaxIterations );
 
    return iteration;
 }
@@ -287,51 +171,52 @@ void FractalGenerator::ThreadFunction()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d FractalGenerator::ScreenToField( int32_t const x, int32_t const y ) const
+HighPrecisionComplex FractalGenerator::ScreenToField( int32_t const x, int32_t const y ) const
 {
    return ScreenToField( mWidth, mHeight, x, y );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d FractalGenerator::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
+HighPrecisionComplex FractalGenerator::ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const
 {
-   double const ratio = static_cast<double>(width) / height;
-   double const hScale = width < height ? mScale : mScale * ratio;
-   double const vScale = width < height ? mScale / ratio : mScale;
+   HighPrecisionFloat const ratio = HighPrecisionFloat::FromFloatDouble( static_cast<double>(width) / height );
+   HighPrecisionFloat const hScale = width < height ? mScale : mScale * ratio;
+   HighPrecisionFloat const vScale = width < height ? mScale / ratio : mScale;
 
-   double const left = mCenter.GetX() - hScale * 0.5f;
-   double const top = mCenter.GetY() - vScale * 0.5f;
+   HighPrecisionFloat const left = mCenter.GetRealValue() - hScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
+   HighPrecisionFloat const top = mCenter.GetImaginaryValue() - vScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
 
-   double const hDelta = hScale / width;
-   double const vDelta = vScale / height;
+   HighPrecisionFloat const hDelta = hScale / HighPrecisionFloat::FromInt32( width );
+   HighPrecisionFloat const vDelta = vScale / HighPrecisionFloat::FromInt32(height );
 
-   return Vector2d( hDelta * x + left, vDelta * y + top );
+   return HighPrecisionComplex( hDelta * HighPrecisionFloat::FromInt32( x ) + left, 
+                                vDelta * HighPrecisionFloat::FromInt32( y ) + top );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2i FractalGenerator::FieldToScreen( Vector2d const& point ) const
+Vector2i FractalGenerator::FieldToScreen( HighPrecisionComplex const& point ) const
 {
    return FieldToScreen( mWidth, mHeight, point );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2i FractalGenerator::FieldToScreen( int32_t const width, int32_t const height, Vector2d const& point ) const
+Vector2i FractalGenerator::FieldToScreen( int32_t const width, int32_t const height, HighPrecisionComplex const& point ) const
 {
-   double const ratio = static_cast<double>(width) / height;
-   double const hScale = width < height ? mScale : mScale * ratio;
-   double const vScale = width < height ? mScale / ratio : mScale;
+   HighPrecisionFloat const ratio = HighPrecisionFloat::FromFloatDouble( static_cast<double>(width) / height );
+   HighPrecisionFloat const hScale = width < height ? mScale : mScale * ratio;
+   HighPrecisionFloat const vScale = width < height ? mScale / ratio : mScale;
 
-   double const left = mCenter.GetX() - hScale * 0.5f;
-   double const top = mCenter.GetY() - vScale * 0.5f;
+   HighPrecisionFloat const left = mCenter.GetRealValue() - hScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
+   HighPrecisionFloat const top = mCenter.GetImaginaryValue() - vScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
 
-   double const hDelta = width / hScale;
-   double const vDelta = height / vScale;
+   HighPrecisionFloat const hDelta = hScale / HighPrecisionFloat::FromInt32( width );
+   HighPrecisionFloat const vDelta = vScale / HighPrecisionFloat::FromInt32( height );
 
-   return Vector2i( static_cast<int32_t>( (point.GetX() - left) * hDelta ),
-                    static_cast<int32_t>( (point.GetY() - top) * vDelta ) );
+   return Vector2i( static_cast<int32_t>( ( (point.GetRealValue() - left) * hDelta ).AsFloatDouble()),
+                    static_cast<int32_t>( ( (point.GetImaginaryValue() - top) * vDelta ).AsFloatDouble()) );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -342,17 +227,18 @@ void FractalGenerator::DrawFractal()
    {
       mPixelSize >>= 1;
 
-      double const ratio = static_cast<double>(mWidth) / mHeight;
-      double const hScale = mWidth < mHeight ? mScale : mScale * ratio;
-      double const vScale = mWidth < mHeight ? mScale / ratio : mScale;
+      HighPrecisionFloat const ratio = HighPrecisionFloat::FromFloatDouble( static_cast<double>(mWidth) / mHeight );
+      HighPrecisionFloat const hScale = mWidth < mHeight ? mScale : mScale * ratio;
+      HighPrecisionFloat const vScale = mWidth < mHeight ? mScale / ratio : mScale;
 
-      double const left = mCenter.GetX() - hScale * 0.5;
-      double const top = mCenter.GetY() - vScale * 0.5;
+      HighPrecisionFloat const left = mCenter.GetRealValue() - hScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
+      HighPrecisionFloat const top = mCenter.GetImaginaryValue() - vScale * HighPrecisionFloat::FromFloatDouble( 0.5f );
 
-      int32_t const pixelSize = mPixelSize;
+      HighPrecisionFloat const pixelSize = HighPrecisionFloat::FromInt32( mPixelSize );
 
-      double const hDelta = (hScale / mWidth) * pixelSize;
-      double const vDelta = (vScale / mHeight) * pixelSize;
+      HighPrecisionFloat const hDelta = hScale / HighPrecisionFloat::FromInt32( mWidth ) * pixelSize;
+      HighPrecisionFloat const vDelta = vScale / HighPrecisionFloat::FromInt32( mHeight ) * pixelSize;
+
 
       {
          std::lock_guard<std::mutex> lock( mJobMutex );
@@ -368,17 +254,24 @@ void FractalGenerator::DrawFractal()
 
          uint32_t const edgeJobCount = static_cast<uint32_t>(std::max( std::sqrt( static_cast<float>(jobCount) ), 1.f ));
 
-         uint32_t const hStepSize = std::max( 1u, (mWidth / edgeJobCount / pixelSize) * pixelSize );
-         uint32_t const vStepSize = std::max( 1u, (mHeight / edgeJobCount / pixelSize) * pixelSize );
+         uint32_t const hStepSize = std::max( 1u, (mWidth / edgeJobCount / mPixelSize) * mPixelSize );
+         uint32_t const vStepSize = std::max( 1u, (mHeight / edgeJobCount / mPixelSize) * mPixelSize );
 
          for (uint32_t y = 0; y < mHeight; y += vStepSize)
          {
             for (uint32_t x = 0; x < mWidth; x += hStepSize)
             {
+#if SUPPORT_PERTURBATION()
+               HighPrecisionFloat const highPrecisionX = (HighPrecisionFloat::FromInt32( x ) / pixelSize) * hDelta + left - mCenter.GetRealValue();
+               HighPrecisionFloat const highPrecisionY = (HighPrecisionFloat::FromInt32( y ) / pixelSize) * vDelta + top - mCenter.GetImaginaryValue();
+#else
+               HighPrecisionFloat const highPrecisionX = (HighPrecisionFloat::FromInt32( x ) / pixelSize) * hDelta + left;
+               HighPrecisionFloat const highPrecisionY = (HighPrecisionFloat::FromInt32( y ) / pixelSize) * vDelta + top;
+#endif
                mWorkAreas.push_back( std::make_shared< WorkArea >( x, std::min( mWidth, x + hStepSize ),
                                                                    y, std::min( mHeight, y + vStepSize ),
-                                                                   (x / pixelSize) * hDelta + left, hDelta,
-                                                                   (y / pixelSize) * vDelta + top, vDelta
+                                                                   highPrecisionX.AsFloatDouble(), hDelta.AsFloatDouble(),
+                                                                   highPrecisionY.AsFloatDouble(), vDelta.AsFloatDouble()
                ) );
             }
          }
@@ -390,6 +283,7 @@ void FractalGenerator::DrawFractal()
 
 //---------------------------------------------------------------------------------------------------------------------
 
+#if 0
 std::vector< Vector2d > FractalGenerator::GenerateEscape( Vector2d const& point ) const
 {
    std::vector< Vector2d > results;
@@ -449,6 +343,7 @@ std::vector< Vector2d > FractalGenerator::GenerateEscape( Vector2d const& point 
 
    return results;
 }
+#endif
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -470,39 +365,34 @@ DrawBuffer const & FractalGenerator::GetDrawBuffer() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-Vector2d const& FractalGenerator::GetCenter() const
+HighPrecisionComplex const& FractalGenerator::GetCenter() const
 {
    return mCenter;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void FractalGenerator::SetCenter( Vector2d const& center )
+void FractalGenerator::SetCenter( HighPrecisionComplex const& center )
 {
    CancelAllJobsAndWait();
    mCenter = center;
 
-   mpFractalLow->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
-                            HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
-                            HighPrecisionFloat::FromFloatDouble( mScale ),
+   mpFractal->SetCenter( mCenter.GetRealValue(),
+                            mCenter.GetImaginaryValue(),
+                            mScale,
                             mMaxIterations );
-
-   mpFractalHigh->SetCenter( HighPrecisionFloat::FromFloatDouble( mCenter.GetX() ),
-                             HighPrecisionFloat::FromFloatDouble( mCenter.GetY() ),
-                             HighPrecisionFloat::FromFloatDouble( mScale ),
-                             mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-double FractalGenerator::GetScale() const
+HighPrecisionFloat FractalGenerator::GetScale() const
 {
    return mScale;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void FractalGenerator::SetScale( double const scale )
+void FractalGenerator::SetScale( HighPrecisionFloat const scale )
 {
    CancelAllJobsAndWait();
    mScale = scale;
@@ -514,6 +404,39 @@ void FractalGenerator::SetMode( EMode const mode )
 {
    CancelAllJobsAndWait();
    mMode = mode;
+
+   switch ( mMode )
+   {
+   case EMode::PleccativeMandelbrot:
+#if SUPPORT_PERTURBATION()
+      mpFractal = std::unique_ptr< IFractal< double > >( new PleccativeMandelbrotFractalDeep< double > );
+#else
+      mpFractal = std::unique_ptr< IFractal< double > >( new PleccativeMandelbrotFractal< double > );
+#endif
+      break;
+
+   case EMode::ComplexMandelbrot:
+#if SUPPORT_PERTURBATION()
+      mpFractal = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
+#else
+      mpFractal = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
+#endif
+      break;
+   case EMode::PleccativeMandelbrotCartesianLength:
+      break;
+   case EMode::PleccativeJulia:
+      break;
+   case EMode::ComplexJulia:
+#if SUPPORT_PERTURBATION()
+      mpFractal = std::unique_ptr< IFractal< double > >( new JuliaFractalDeep< double > );
+#else
+      mpFractal = std::unique_ptr< IFractal< double > >( new JuliaFractal< double > );
+#endif
+      break;
+   }
+
+   mpFractal->SetConstant( mJuliaValue.GetRealValue(), mJuliaValue.GetImaginaryValue() );
+   mpFractal->SetCenter( mCenter.GetRealValue(), mCenter.GetImaginaryValue(), mScale, mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -525,10 +448,12 @@ EMode FractalGenerator::GetMode() const
 
 //---------------------------------------------------------------------------------------------------------------------
 
-void FractalGenerator::SetJuliaValue( Vector2d const& juliaValue )
+void FractalGenerator::SetJuliaValue( HighPrecisionComplex const& juliaValue )
 {
    CancelAllJobsAndWait();
    mJuliaValue = juliaValue;
+   mpFractal->SetConstant( mJuliaValue.GetRealValue(), mJuliaValue.GetImaginaryValue() );
+   mpFractal->SetCenter( mCenter.GetRealValue(), mCenter.GetImaginaryValue(), mScale, mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -589,7 +514,7 @@ void FractalGenerator::CancelAllJobsAndWait()
    }
 
    mCancelJobs = false;
-   mPixelSize = 4 << 1;
+   mPixelSize = 8 << 1;
 }
 
 //---------------------------------------------------------------------------------------------------------------------

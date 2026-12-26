@@ -4,10 +4,8 @@
 #define FRACTALGENERATOR_H
 
 #include "application/DrawBuffer.h"
-#include "math/Vector2d.h"
-#include "math/Vector2f.h"
-
 #include "application/IFractal.h"
+#include "math/TComplex2.h"
 
 #include <memory>
 #include <vector>
@@ -20,6 +18,8 @@
 #define SHOW_AXES() 0
 
 class Vector2i;
+
+using HighPrecisionComplex = TComplex2< HighPrecisionFloat >;
 
 struct WorkArea
 {
@@ -52,27 +52,29 @@ public:
    FractalGenerator();
    ~FractalGenerator();
 
-   Vector2d ScreenToField( int32_t const x, int32_t const y ) const;
-   Vector2i FieldToScreen( Vector2d const& point ) const;
+   HighPrecisionComplex ScreenToField( int32_t const x, int32_t const y ) const;
+   Vector2i FieldToScreen( HighPrecisionComplex const& point ) const;
 
-   Vector2d ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const;
-   Vector2i FieldToScreen( int32_t const width, int32_t const height, Vector2d const& point ) const;
+   HighPrecisionComplex ScreenToField( int32_t const width, int32_t const height, int32_t const x, int32_t const y ) const;
+   Vector2i FieldToScreen( int32_t const width, int32_t const height, HighPrecisionComplex const& point ) const;
 
-   Vector2d const& GetCenter() const;
-   void SetCenter( Vector2d const& center );
+   HighPrecisionComplex const& GetCenter() const;
+   void SetCenter( HighPrecisionComplex const& center );
 
-   double GetScale() const;
-   void SetScale( double const scale );
+   HighPrecisionFloat GetScale() const;
+   void SetScale( HighPrecisionFloat const scale );
 
    void SetMode( EMode const mode );
    EMode GetMode() const;
-   void SetJuliaValue( Vector2d const& juliaValue );
+   void SetJuliaValue( HighPrecisionComplex const& juliaValue );
 
    void DrawFractal();
    void SetSize( uint32_t const width, uint32_t const height );
    DrawBuffer const & GetDrawBuffer() const;
 
+#if 0
     std::vector< Vector2d > GenerateEscape( Vector2d const & point ) const;
+#endif
 
 private:
 
@@ -87,12 +89,12 @@ private:
 
    //-----------------------------------------
    // fractal info
-   Vector2d mCenter{ Vector2d( 0.0, 0.0 ) };
-   double mScale{ 1.f };
-   uint32_t mMaxIterations{ 1024 * 2 };
+   HighPrecisionComplex mCenter{ HighPrecisionComplex::Zero()};
+   HighPrecisionFloat mScale{ HighPrecisionFloat::FromFloatDouble( 1.0 ) };
+   uint32_t mMaxIterations{ 1024 * 90 };
    uint32_t mPixelSize{ 8 };
    EMode mMode{ EMode::PleccativeMandelbrot };
-   Vector2d mJuliaValue{ Vector2d( 0.0, 0.0 ) };
+   HighPrecisionComplex mJuliaValue{ HighPrecisionComplex::Zero()};
 
    // buffer info
    uint32_t mWidth{};
@@ -103,8 +105,7 @@ private:
    constexpr static uint32_t skPaletteSize = 1024;
    uint8_t mPalette[skPaletteSize][3] = {};
 
-   std::unique_ptr< IFractal< float > > mpFractalLow;
-   std::unique_ptr< IFractal< double > > mpFractalHigh;
+   std::unique_ptr< IFractal< double > > mpFractal;
 
    // threading control
    std::mutex mJobMutex;

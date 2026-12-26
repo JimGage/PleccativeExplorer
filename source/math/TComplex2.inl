@@ -97,3 +97,11 @@ inline TDataType const & TComplex2<TDataType>::GetImaginaryValue() const
 {
    return mImaginaryValue;
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+
+template< typename TDataType >
+inline TDataType TComplex2<TDataType>::GetMagnitudeSquared() const
+{
+   return mRealValue * mRealValue + mImaginaryValue * mImaginaryValue;
+}
