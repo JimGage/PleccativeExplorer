@@ -4,7 +4,7 @@
 #define TCOMPLEXPLECCATIVE_H
 
 template <typename TDataType>
-class Vector2
+struct Vector2
 {
    TDataType x;
    TDataType y;
@@ -14,7 +14,7 @@ template <typename TDataType>
 class TComplexPleccative
 {
 public:
-   constexpr TComplexPleccative( TDataType const positive, TDataType const omegative, TDataType const pleccative )
+   constexpr TComplexPleccative( TDataType const positive, TDataType const omegative, TDataType const pleccative );
 
    static TComplexPleccative Zero();
    static TComplexPleccative Positive();
@@ -22,9 +22,9 @@ public:
    static TComplexPleccative Pleccative();
    static TComplexPleccative FromVector( TDataType const & x, TDataType const & y );
 
-   float GetPositive() const;
-   float GetOmegative() const;
-   float GetPleccative() const;
+   TDataType GetPositive() const;
+   TDataType GetOmegative() const;
+   TDataType GetPleccative() const;
 
    Vector2<TDataType> AsVector2() const;
 
@@ -32,23 +32,27 @@ public:
    TComplexPleccative operator+( TComplexPleccative const & rhs ) const;
    TComplexPleccative operator-( TComplexPleccative const & rhs ) const;
    TComplexPleccative operator*( TComplexPleccative const & rhs ) const;
+   TComplexPleccative operator/( TComplexPleccative const & rhs ) const;
 
    TComplexPleccative operator*( TDataType const rhs ) const;
+   TComplexPleccative operator/( TDataType const rhs ) const;
 
-   // will ensure that at least one axis is zero, will need to be run twice
-   // to ensure there are no negative values on any axis, I don't know if 
-   // this is a good name for this operation
+   // will ensure that at least one axis is zero, should also ensure that
+   // no axis value will be negative, I don't know if this is a good name
+   // for this operation
    TComplexPleccative AsNormalized() const;
 
    TDataType GetMagnitudeSquared() const;
+
+   TComplexPleccative GetConjugate() const;
 
 private:
    static TDataType OneTData() { return TDataType( 1 ); }
    static TDataType ZeroTData() { return TDataType( 0 ); }
 
-   float mPositive{ZeroTData()};     // +
-   float mOmegative{ZeroTData()};    // -
-   float mPleccative{ZeroTData()};   // |
+   TDataType mPositive{ZeroTData()};     // +
+   TDataType mOmegative{ZeroTData()};    // -
+   TDataType mPleccative{ZeroTData()};   // |
 };
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -104,7 +108,7 @@ inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::FromVector( 
 
    return TComplexPleccative( x,
                               skHalf * x + skSquareRootThreeOverTwo * y,
-                              skHalf * x - skSquareRootThreeOverTwo * y ).AsNormalized().AsNormalized() * skAdjustmentFactor;
+                              skHalf * x - skSquareRootThreeOverTwo * y ).AsNormalized() * skAdjustmentFactor;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -225,9 +229,28 @@ inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::operator*( T
 //---------------------------------------------------------------------------------------------------------------------
 
 template <typename TDataType>
+inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::operator/( TComplexPleccative const & rhs ) const
+{
+   TComplexPleccative const conjugate = rhs.GetConjugate();
+
+   return (( *this * conjugate) / conjugate.GetMagnitudeSquared());
+}
+
+
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename TDataType>
 inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::operator*( TDataType const rhs ) const
 {
-   return TComplexPleccative( mPositive * rhs, mOmegative * rhs, mPleccative * rhs ).AsNormalized();
+   return TComplexPleccative( mPositive * rhs, mOmegative * rhs, mPleccative * rhs );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename TDataType>
+inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::operator/( TDataType const rhs ) const
+{
+   return TComplexPleccative( mPositive / rhs, mOmegative / rhs, mPleccative / rhs );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -260,6 +283,15 @@ inline TDataType TComplexPleccative<TDataType>::GetMagnitudeSquared() const
    return mPositive * mPositive +
       mOmegative * mOmegative +
       mPleccative * mPleccative;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename TDataType>
+inline TComplexPleccative<TDataType> TComplexPleccative<TDataType>::GetConjugate() const
+{
+   //return TComplexPleccative( mPositive, -mOmegative, -mPleccative ).AsNormalized();
+   return TComplexPleccative( mPositive, mPleccative, mOmegative ).AsNormalized();
 }
 
 #endif

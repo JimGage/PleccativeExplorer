@@ -36,6 +36,8 @@ public:
    TDataType const & GetRealValue() const;
    TDataType const & GetImaginaryValue() const;
 
+   TDataType GetMagnitudeSquared() const;
+
 private:
 
    static TDataType OneTData(){ return TDataType( 1 ); }
