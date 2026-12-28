@@ -14,21 +14,19 @@ class PleccativeMandelbrotFractal final : public IFractal< TDataType >
 public:
    using TComplex = TComplexPleccative< TDataType >;
 
-   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
-                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionComplex const& constant ) override
    {
    }
 
-   virtual void SetCenter( [[maybe_unused]] HighPrecisionFloat const & x,
-                           [[maybe_unused]] HighPrecisionFloat const & y,
+   virtual void SetCenter( [[maybe_unused]] HighPrecisionComplex const & center,
                            [[maybe_unused]] HighPrecisionFloat const & scale,
                            [[maybe_unused]] uint32_t const maxIteration ) override
    {
    }
 
-   virtual uint32_t GetIterationCount( TDataType const x, TDataType const y, uint32_t const maxIteration ) const override
+   virtual uint32_t GetIterationCount( HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
    {
-      TComplex const c = TComplex::FromVector( x, y );
+      TComplex const c = TComplex::FromVector( TDataType( position.GetRealValue().AsFloatDouble() ), TDataType( position.GetImaginaryValue().AsFloatDouble() ));
       TComplex z = TComplex::Zero();
 
       for ( uint32_t iteration = 0; iteration < maxIteration; ++iteration )
@@ -45,49 +43,52 @@ public:
 
       return maxIteration;
    }
-
-   virtual bool HasFullRange() const override
-   {
-      return true;
-   }
 };
 
 template< typename TDataType >
-class PleccativeMandelbrotFractalDeep final : public IFractal<TDataType>
+class PleccativeMandelbrotFractalPerturbate final : public IFractal<TDataType>
 {
 public:
    using THighComplex = TComplexPleccative< HighPrecisionFloat >;
    using TLowComplex = TComplexPleccative< TDataType >;
 
-   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
-                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionComplex const& constant ) override
    {
    }
 
-   virtual void SetCenter( HighPrecisionFloat const & x,
-                           HighPrecisionFloat const & y,
-                           [[maybe_unused]]HighPrecisionFloat const & scale,
+   virtual void SetCenter( HighPrecisionComplex const & center,
+                           HighPrecisionFloat const & scale,
                            uint32_t const maxIteration ) override
    {
-      mCenterOffset = TLowComplex::Zero();
+      static HighPrecisionFloat const skFour = HighPrecisionFloat::FromInt32( 4 );
+      THighComplex const pleccativeCenter = THighComplex::FromVector( center.GetRealValue(), center.GetImaginaryValue() );
+      if (!mReferenceOrbits.empty() && mReferenceOrbits.size() == maxIteration)
+      {
+         // don't rebuild if the current center is pretty close to the old one
+         if ((mCenterOffset - pleccativeCenter).GetMagnitudeSquared() < (scale * scale * skFour) )
+         {
+            return;
+         }
+      }
+
+      mCenterOffset = pleccativeCenter;
       mReferenceOrbits.clear();
-      THighComplex const center = THighComplex::FromVector( x, y );
-      GenerateOrbits( center, maxIteration, mReferenceOrbits );
+      GenerateOrbits( mCenterOffset, maxIteration, mReferenceOrbits );
 
       if ( mReferenceOrbits.size() < maxIteration )
       {
-         THighComplex const newCenter = FindMinibrot( center, maxIteration );
+         THighComplex const newCenter = FindMinibrot( mCenterOffset, maxIteration );
          GenerateOrbits( newCenter, maxIteration, mReferenceOrbits );
-         THighComplex const centerDelta = newCenter - center;
-         mCenterOffset = TLowComplex( TDataType( centerDelta.GetPositive().AsFloatDouble() ),
-                                      TDataType( centerDelta.GetOmegative().AsFloatDouble() ),
-                                      TDataType( centerDelta.GetPleccative().AsFloatDouble() ));
+         mCenterOffset = newCenter;
       }
    }
 
-   virtual uint32_t GetIterationCount( TDataType const x, TDataType const y, uint32_t const maxIteration ) const override
+   virtual uint32_t GetIterationCount( HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
    {
-      TLowComplex const deltaC = TLowComplex::FromVector( x , y  ) - mCenterOffset;
+      THighComplex const highDeltaC = THighComplex::FromVector( position.GetRealValue(), position.GetImaginaryValue() ) - mCenterOffset;
+      TLowComplex const deltaC = TLowComplex( TDataType( highDeltaC.GetPositive().AsFloatDouble() ),
+                                              TDataType( highDeltaC.GetOmegative().AsFloatDouble() ),
+                                              TDataType( highDeltaC.GetPleccative().AsFloatDouble() ) );
       TLowComplex deltaZ = TLowComplex::Zero();
 
       for ( uint32_t iteration = 1; iteration < mReferenceOrbits.size(); ++iteration )
@@ -99,16 +100,16 @@ public:
 
          if ( z.GetMagnitudeSquared() > 9 )
          {
+            if (iteration + 5 > mReferenceOrbits.size())
+            {
+               break;
+            }
+
             return iteration;
          }
       }
 
       return maxIteration;
-   }
-
-   virtual bool HasFullRange() const override
-   {
-      return mHasFullRange;
    }
 
 private:
@@ -239,7 +240,6 @@ private:
    }
 
    std::vector< TLowComplex > mReferenceOrbits;
-   TLowComplex mCenterOffset{ TLowComplex::Zero() };
-   bool mHasFullRange{ true };
+   THighComplex mCenterOffset{ THighComplex::Zero() };
 };
 #endif

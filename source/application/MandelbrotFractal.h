@@ -14,21 +14,19 @@ class MandelbrotFractal final : public IFractal< TDataType >
 public:
    using TComplex = TComplex2< TDataType >;
 
-   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
-                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionComplex const& constant ) override
    {
    }
 
-   virtual void SetCenter( [[maybe_unused]] HighPrecisionFloat const & x,
-                           [[maybe_unused]] HighPrecisionFloat const & y,
+   virtual void SetCenter( [[maybe_unused]] HighPrecisionComplex const & center,
                            [[maybe_unused]] HighPrecisionFloat const & scale,
                            [[maybe_unused]] uint32_t const maxIteration ) override
    {
    }
 
-   virtual uint32_t GetIterationCount( TDataType const x, TDataType const y, uint32_t const maxIteration ) const override
+   virtual uint32_t GetIterationCount( HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
    {
-      TComplex const c( x, y );
+      TComplex const c( TDataType( position.GetRealValue().AsFloatDouble() ), TDataType( position.GetImaginaryValue().AsFloatDouble() ) );
       TComplex z( TDataType( 0 ), TDataType( 0 ) );
 
       for ( uint32_t iteration = 0; iteration < maxIteration; ++iteration )
@@ -43,11 +41,6 @@ public:
 
       return maxIteration;
    }
-
-   virtual bool HasFullRange() const override
-   {
-      return true;
-   }
 };
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -55,26 +48,34 @@ public:
 // https://medium.com/@michaelstebel/how-perturbation-theory-and-the-taylor-series-make-extreme-fractal-zooms-possible-2dfa9515b8cc
 // https://philthompson.me/2022/Perturbation-Theory-and-the-Mandelbrot-set.html
 // https://en.wikibooks.org/wiki/Fractals/perturbation
+//
+// Do I need to start detecting glitches and rebase?
+// https://mathr.co.uk/blog/2014-03-31_perturbation_glitches.html
 
 template< typename TDataType >
-class MandelbrotFractalDeep final : public IFractal<TDataType>
+class MandelbrotFractalPerturbate final : public IFractal<TDataType>
 {
 public:
-   using THighComplex = TComplex2< HighPrecisionFloat >;
+   using THighComplex = HighPrecisionComplex;
    using TLowComplex = TComplex2< TDataType >;
 
-   virtual void SetConstant( [[maybe_unused]] HighPrecisionFloat const & x,
-                             [[maybe_unused]] HighPrecisionFloat const & y ) override
+   virtual void SetConstant( [[maybe_unused]] HighPrecisionComplex const& constant ) override
    {
    }
 
-   virtual void SetCenter( HighPrecisionFloat const & x, 
-                           HighPrecisionFloat const & y, 
-                           [[maybe_unused]]HighPrecisionFloat const & scale,
+   virtual void SetCenter( HighPrecisionComplex const & center,
+                           HighPrecisionFloat const & scale,
                            uint32_t const maxIteration ) override
    {
-      mCenterOffset = TLowComplex::Zero();
-      THighComplex const center( x, y );
+      static HighPrecisionFloat const skFour = HighPrecisionFloat::FromInt32( 4 );
+      if (!mReferenceOrbits.empty() &&
+           mReferenceOrbits.size() == maxIteration &&
+           (mCenterOffset - center).GetMagnitudeSquared() < (scale * scale * skFour) )
+      {
+         return;
+      }
+
+      mCenterOffset = center;
       mReferenceOrbits.clear();
       GenerateOrbits( center, maxIteration, mReferenceOrbits );
 
@@ -82,15 +83,15 @@ public:
       {
          THighComplex const newCenter = FindMinibrot( center, maxIteration );
          GenerateOrbits( newCenter, maxIteration, mReferenceOrbits );
-         THighComplex const centerDelta = newCenter - center;
-         mCenterOffset = TLowComplex( TDataType( centerDelta.GetRealValue().AsFloatDouble() ),
-                                      TDataType( centerDelta.GetImaginaryValue().AsFloatDouble() ) );
+         mCenterOffset = newCenter;
       }
    }
 
-   virtual uint32_t GetIterationCount( TDataType const x, TDataType const y, uint32_t const maxIteration ) const override
+   virtual uint32_t GetIterationCount(HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
    {
-      TLowComplex const deltaC( x - mCenterOffset.GetRealValue(), y - mCenterOffset.GetImaginaryValue() );
+      THighComplex const highDeltaC = position - mCenterOffset;
+      TLowComplex const deltaC = TLowComplex( TDataType( highDeltaC.GetRealValue().AsFloatDouble() ), 
+                                              TDataType( highDeltaC.GetImaginaryValue().AsFloatDouble() ) );
       TLowComplex deltaZ = TLowComplex::Zero();
 
       for ( uint32_t iteration = 1; iteration < mReferenceOrbits.size(); ++iteration )
@@ -102,16 +103,16 @@ public:
 
          if ( z.GetMagnitudeSquared() > 4 )
          {
+            if (iteration + 5 > mReferenceOrbits.size())
+            {
+               break;
+            }
+
             return iteration;
          }
       }
 
       return maxIteration;
-   }
-
-   virtual bool HasFullRange() const override
-   {
-      return mHasFullRange;
    }
 
 private:
@@ -207,8 +208,7 @@ private:
    }
 
    std::vector< TLowComplex > mReferenceOrbits;
-   TLowComplex mCenterOffset{ TLowComplex::Zero() };
-   bool mHasFullRange{ true };
+   THighComplex mCenterOffset{ THighComplex::Zero() };
 };
 
 #endif

@@ -61,6 +61,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <TreatWarningAsError>true</TreatWarningAsError>
+      <EnableParallelCodeGeneration>true</EnableParallelCodeGeneration>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -79,6 +80,8 @@
       <TreatWarningAsError>true</TreatWarningAsError>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <FloatingPointModel>Fast</FloatingPointModel>
+      <EnableParallelCodeGeneration>true</EnableParallelCodeGeneration>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -91,6 +94,7 @@
     <ClInclude Include="application\IFractal.h" />
     <ClInclude Include="application\JuliaFractal.h" />
     <ClInclude Include="application\MandelbrotFractal.h" />
+    <ClInclude Include="application\PleccativeJuliaFractal.h" />
     <ClInclude Include="application\PleccativeMandelbrotFractal.h" />
     <ClInclude Include="math\ComplexPd.h" />
     <ClInclude Include="math\ComplexPf.h" />

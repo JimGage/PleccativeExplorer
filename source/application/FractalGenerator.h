@@ -19,8 +19,6 @@
 
 class Vector2i;
 
-using HighPrecisionComplex = TComplex2< HighPrecisionFloat >;
-
 struct WorkArea
 {
    uint32_t mHStart = 0;
@@ -28,10 +26,10 @@ struct WorkArea
    uint32_t mVStart = 0;
    uint32_t mVEnd = 0;
 
-   double mXValue = 0.f;
-   double mXDelta = 0.f;
-   double mYValue = 0.f;
-   double mYDelta = 0.f;
+   HighPrecisionFloat mXValue = { HighPrecisionFloat::Zero() };
+   HighPrecisionFloat mXDelta = { HighPrecisionFloat::Zero() };
+   HighPrecisionFloat mYValue = { HighPrecisionFloat::Zero() };
+   HighPrecisionFloat mYDelta = { HighPrecisionFloat::Zero() };
 
    std::atomic<bool> mDone{ false };
 };
@@ -72,13 +70,9 @@ public:
    void SetSize( uint32_t const width, uint32_t const height );
    DrawBuffer const & GetDrawBuffer() const;
 
-#if 0
-    std::vector< Vector2d > GenerateEscape( Vector2d const & point ) const;
-#endif
-
 private:
 
-   uint32_t GetIterationCount( double const x, double const y ) const;
+   uint32_t GetIterationCount( HighPrecisionComplex const& position ) const;
 
    // thread functions
    WorkArea* NextWorkArea();
