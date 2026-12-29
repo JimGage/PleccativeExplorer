@@ -9,7 +9,7 @@
 #include <numeric>
 
 template< typename TDataType >
-class PleccativeJuliaFractal final : public IFractal< TDataType >
+class PleccativeJuliaFractal final : public IFractal
 {
 public:
    using TComplex = TComplexPleccative< TDataType >;
@@ -48,10 +48,6 @@ public:
 
 private:
    TComplex mConstant{ TComplex::Zero() };
-
 };
-
-
-
 
 #endif

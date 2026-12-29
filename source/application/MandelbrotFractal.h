@@ -9,7 +9,7 @@
 #include <numeric>
 
 template< typename TDataType >
-class MandelbrotFractal final : public IFractal< TDataType >
+class MandelbrotFractal final : public IFractal
 {
 public:
    using TComplex = TComplex2< TDataType >;
@@ -53,7 +53,7 @@ public:
 // https://mathr.co.uk/blog/2014-03-31_perturbation_glitches.html
 
 template< typename TDataType >
-class MandelbrotFractalPerturbate final : public IFractal<TDataType>
+class MandelbrotFractalPerturbate final : public IFractal
 {
 public:
    using THighComplex = HighPrecisionComplex;
@@ -79,12 +79,6 @@ public:
       mReferenceOrbits.clear();
       GenerateOrbits( center, maxIteration, mReferenceOrbits );
 
-      if ( mReferenceOrbits.size() < maxIteration )
-      {
-         THighComplex const newCenter = FindMinibrot( center, maxIteration );
-         GenerateOrbits( newCenter, maxIteration, mReferenceOrbits );
-         mCenterOffset = newCenter;
-      }
    }
 
    virtual uint32_t GetIterationCount(HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
@@ -94,21 +88,26 @@ public:
                                               TDataType( highDeltaC.GetImaginaryValue().AsFloatDouble() ) );
       TLowComplex deltaZ = TLowComplex::Zero();
 
-      for ( uint32_t iteration = 1; iteration < mReferenceOrbits.size(); ++iteration )
+      uint32_t referenceIndex = 0;
+      for ( uint32_t iteration = 0; iteration < maxIteration; ++iteration )
       {
-         TLowComplex const orbitReference = mReferenceOrbits[iteration - 1];
+         TLowComplex const orbitReference = mReferenceOrbits[referenceIndex];
+         referenceIndex++;
          TLowComplex const nextDeltaZ = orbitReference * deltaZ * TDataType( 2.0 ) + deltaZ * deltaZ + deltaC;
          deltaZ = nextDeltaZ;
-         TLowComplex const z = mReferenceOrbits[iteration] + deltaZ;
-
-         if ( z.GetMagnitudeSquared() > 4 )
+         TLowComplex const z = mReferenceOrbits[referenceIndex] + deltaZ;
+         TDataType const zSquared = z.GetMagnitudeSquared();
+         if ( zSquared > 4 )
          {
-            if (iteration + 5 > mReferenceOrbits.size())
-            {
-               break;
-            }
-
             return iteration;
+         }
+
+         // rebase
+         if (referenceIndex >= mReferenceOrbits.size() ||
+              zSquared < deltaZ.GetMagnitudeSquared() )
+         {
+            deltaZ = z;
+            referenceIndex = 0;
          }
       }
 
@@ -142,69 +141,6 @@ private:
 
          z = z * z + c;
       }
-   }
-
-   THighComplex FindMinibrot( THighComplex const & center,
-                              uint32_t const maxIteration,
-                              int32_t const maxNewtonSteps = 50 ) const
-   {
-      int32_t period = 1;
-      
-      // find period
-      {
-         THighComplex z = THighComplex::Zero();
-         HighPrecisionFloat minDist = HighPrecisionFloat::FromInt32( 10000 );
-
-         for ( uint32_t n = 1; n < maxIteration; ++n )
-         {
-            z = z * z + center;
-
-            HighPrecisionFloat const distSquared = z.GetMagnitudeSquared();
-            if ( distSquared > HighPrecisionFloat::FromInt32( 1000000 ) )
-            {
-               break;
-            }
-
-            if ( distSquared < minDist )
-            {
-               period = n;
-               minDist = distSquared;
-            }
-         }
-      }
-
-      // use newton's method to find local minimum
-      HighPrecisionFloat const kTwo = HighPrecisionFloat::FromInt32( 2 );
-      HighPrecisionFloat const kEpsilon = HighPrecisionFloat::FromFloatDouble( 1.0e-60 );
-      THighComplex c = center;
-
-      for ( int32_t step = 0; step < maxNewtonSteps; ++step )
-      {
-         THighComplex z = THighComplex::Zero();
-         THighComplex dz = THighComplex::Zero();
-
-         // calculate radius and derivative
-         for ( size_t n = 0; n < period; ++n )
-         {
-            dz = z * dz * kTwo + THighComplex::R();
-            z = z * z + c;
-         }
-
-         if ( dz.GetImaginaryValue().IsZero() && dz.GetRealValue().IsZero() )
-         {
-            break;
-         }
-
-         THighComplex const delta = z / dz;
-         c = c - delta;
-
-         if ( delta.GetMagnitudeSquared() < kEpsilon )
-         {
-            break;
-         }
-      }
-
-      return c;
    }
 
    std::vector< TLowComplex > mReferenceOrbits;

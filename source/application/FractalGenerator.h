@@ -43,6 +43,15 @@ enum class EMode
    ComplexJulia
 };
 
+enum class EPrecisionLevel
+{
+   Low,
+   Medium,
+   PerturbateLow,
+   PerturbateHigh,
+   Deep
+};
+
 class FractalGenerator final
 {
 public:
@@ -64,7 +73,12 @@ public:
 
    void SetMode( EMode const mode );
    EMode GetMode() const;
+
    void SetJuliaValue( HighPrecisionComplex const& juliaValue );
+   HighPrecisionComplex const& GetJuliaValue() const;
+
+   void SetMaxIterations( uint32_t const maxIterations );
+   uint32_t GetMaxIterations() const;
 
    void DrawFractal();
    void SetSize( uint32_t const width, uint32_t const height );
@@ -85,7 +99,7 @@ private:
    // fractal info
    HighPrecisionComplex mCenter{ HighPrecisionComplex::Zero()};
    HighPrecisionFloat mScale{ HighPrecisionFloat::FromFloatDouble( 1.0 ) };
-   uint32_t mMaxIterations{ 1024 * 90 };
+   uint32_t mMaxIterations{ 1024 * 2 };
    uint32_t mPixelSize{ 8 };
    EMode mMode{ EMode::PleccativeMandelbrot };
    HighPrecisionComplex mJuliaValue{ HighPrecisionComplex::Zero()};
@@ -99,7 +113,8 @@ private:
    constexpr static uint32_t skPaletteSize = 1024;
    uint8_t mPalette[skPaletteSize][3] = {};
 
-   std::unique_ptr< IFractal< double > > mpFractal;
+   std::unique_ptr< IFractal > mpFractal;
+   EPrecisionLevel mPrecisionLevel{ EPrecisionLevel::Low };
 
    // threading control
    std::mutex mJobMutex;

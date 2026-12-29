@@ -6,10 +6,9 @@
 #include "math/TFixedFloat.h"
 #include "math/TComplex2.h"
 
-using HighPrecisionFloat = TFixedFloat< 10, 4, uint64_t >;
+using HighPrecisionFloat = TFixedFloat< 17, 3, uint64_t >;
 using HighPrecisionComplex = TComplex2< HighPrecisionFloat >;
 
-template< typename TDataType >
 class IFractal
 {
 public:

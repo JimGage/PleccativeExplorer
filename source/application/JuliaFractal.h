@@ -9,7 +9,7 @@
 #include <numeric>
 
 template< typename TDataType >
-class JuliaFractal final : public IFractal< TDataType >
+class JuliaFractal final : public IFractal
 {
 public:
    using TComplex = TComplex2< TDataType >;
