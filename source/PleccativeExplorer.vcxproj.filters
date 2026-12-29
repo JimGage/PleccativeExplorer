@@ -75,6 +75,12 @@
     <ClInclude Include="application\JuliaFractal.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="application\PleccativeCartesianMandelbrotFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="application\PleccativeJuliaFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp">

@@ -21,13 +21,13 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
@@ -94,6 +94,7 @@
     <ClInclude Include="application\IFractal.h" />
     <ClInclude Include="application\JuliaFractal.h" />
     <ClInclude Include="application\MandelbrotFractal.h" />
+    <ClInclude Include="application\PleccativeCartesianMandelbrotFractal.h" />
     <ClInclude Include="application\PleccativeJuliaFractal.h" />
     <ClInclude Include="application\PleccativeMandelbrotFractal.h" />
     <ClInclude Include="math\ComplexPd.h" />

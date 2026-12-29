@@ -2,6 +2,7 @@
 
 #include "application/JuliaFractal.h"
 #include "application/MandelbrotFractal.h"
+#include "application/PleccativeCartesianMandelbrotFractal.h"
 #include "application/PleccativeJuliaFractal.h"
 #include "application/PleccativeMandelbrotFractal.h"
 
@@ -401,21 +402,20 @@ void FractalGenerator::SetMode( EMode const mode )
       }
       break;
    case EMode::PleccativeMandelbrotCartesianLength:
-      // for now these are basically the same, need to come back in and make this real
       switch (mPrecisionLevel)
       {
       case EPrecisionLevel::Low:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< float > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractal< float > );
          break;
       case EPrecisionLevel::Medium:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< double > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractal< double > );
          break;
       case EPrecisionLevel::PerturbateLow:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< float > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractalPerturbate< float > );
          break;
       case EPrecisionLevel::PerturbateHigh:
       case EPrecisionLevel::Deep:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< double > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractalPerturbate< double > );
          break;
       }
       break;
