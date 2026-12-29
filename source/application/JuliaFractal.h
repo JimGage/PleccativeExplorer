@@ -9,28 +9,27 @@
 #include <numeric>
 
 template< typename TDataType >
-class JuliaFractal final : public IFractal< TDataType >
+class JuliaFractal final : public IFractal
 {
 public:
    using TComplex = TComplex2< TDataType >;
 
-   virtual void SetConstant( HighPrecisionFloat const & x,
-                             HighPrecisionFloat const & y ) override
+   virtual void SetConstant( HighPrecisionComplex const& constant ) override
    {
-      mConstant = TComplex( TDataType( x.AsFloatDouble() ) , TDataType( y.AsFloatDouble() ) );
+      mConstant = TComplex( TDataType( constant.GetRealValue().AsFloatDouble() ),
+                            TDataType( constant.GetImaginaryValue().AsFloatDouble() ) );
    }
 
-   virtual void SetCenter( [[maybe_unused]] HighPrecisionFloat const & x,
-                           [[maybe_unused]] HighPrecisionFloat const & y,
-                           [[maybe_unused]] HighPrecisionFloat const & scale,
+   virtual void SetCenter( [[maybe_unused]] HighPrecisionComplex const& center,
+                           [[maybe_unused]] HighPrecisionFloat const& scale,
                            [[maybe_unused]] uint32_t const maxIteration ) override
    {
    }
 
-   virtual uint32_t GetIterationCount( TDataType const x, TDataType const y, uint32_t const maxIteration ) const override
+   virtual uint32_t GetIterationCount( HighPrecisionComplex const & position, uint32_t const maxIteration ) const override
    {
       TComplex const c = mConstant;
-      TComplex z( x, y );
+      TComplex z( TDataType( position.GetRealValue().AsFloatDouble() ), TDataType( position.GetImaginaryValue().AsFloatDouble() ) );
 
       for ( uint32_t iteration = 0; iteration < maxIteration; ++iteration )
       {
@@ -45,10 +44,6 @@ public:
       return maxIteration;
    }
 
-   virtual bool HasFullRange() const override
-   {
-      return true;
-   }
 private:
    TComplex mConstant{ TComplex::Zero() };
 };

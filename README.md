@@ -12,7 +12,8 @@ What the z = z0*z0 + c fractal looks like
 
 ![Pleccative Fractal](images/PleccativeFractal.png)
 
-Currently uses single precision and switches to double precision when zooming. Does not currently support deep zooms.
+Switches from single precision to double precision on zoom. Will switch over perturbation for deep zooms down to
+1e-250 on the Mandelbrot sets. The Julia set still suffers from precision issues below 1e-13.
 
 ## Usage
 

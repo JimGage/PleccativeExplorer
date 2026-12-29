@@ -843,6 +843,10 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
 template<uint32_t nWords, uint32_t nWholeWords, typename TStorageType>
 inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWholeWords, TStorageType>::SquareRoot() const
 {
+   // There's two tables here because the initial guess can be a bit off depending on if the
+   // initial exponent was even or odd. Table entries are only 128 entries long since the most
+   // significant bit is always 1.
+
    // Generated with
    // for ( int32_t i = 0; i < 128; ++i )
    // {
@@ -912,13 +916,18 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
       skApproximateSquareRootTable1[mantissaByte & 0x7f] :
       skApproximateSquareRootTable0[mantissaByte & 0x7f] );
 
-   mantissa.ShiftRight( 12 );
+   constexpr int32_t skTableEntryPrecision = 12;
+   mantissa.ShiftRight( skTableEntryPrecision );
 
    TFixedFloat const oneHalf = TFixedFloat::FromInt32( 1 ) / TFixedFloat::FromInt32( 2 );
 
    TFixedFloat approximation = FromScaledMantissa( mantissa, mExponent / 2 );
 
+   // the precision doubles with each iteration, while each entry has 12 bits of precision, the initial value
+   // didn't so can't shave off too many iterations
    constexpr uint32_t skMaxIterations = NFixedPoint::msb( nWords * TFixed::storage_traits::skBitCount / 8 ) - 1;
+
+   // Newton-Raphson iteration
    for ( int32_t i = 0; i < skMaxIterations; ++i )
    {
       TFixedFloat const checkValue = *this / approximation; 
@@ -929,5 +938,4 @@ inline TFixedFloat<nWords, nWholeWords, TStorageType> TFixedFloat<nWords, nWhole
 }
 
 //---------------------------------------------------------------------------------------------------------------------
-
 

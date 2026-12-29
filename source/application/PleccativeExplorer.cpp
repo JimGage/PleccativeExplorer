@@ -23,9 +23,6 @@
 // Enable the console window to see debug output
 #define ENABLE_CONSOLE() 0
 
-// set to 1 to see escape paths for each pixel
-#define DRAW_ESCAPE() 0
-
 namespace
 {
    // default settings that you can change
@@ -161,31 +158,6 @@ namespace
          pFractal->GetDrawBuffer().Present( hdc );
 
          ::GetClientRect( hWnd, &clientRect );
-
-#if DRAW_ESCAPE()
-         POINT pt;
-         ::GetCursorPos( &pt );
-         ::ScreenToClient( hWnd, &pt );
-
-         int32_t const width = clientRect.right - clientRect.left;
-         int32_t const height = clientRect.bottom - clientRect.top;
-
-         if (pt.x > 0 && pt.x < width && pt.y > 0 && pt.y < height)
-         {
-            std::vector< Vector2d > points = pFractal->GenerateEscape( pFractal->ScreenToField( pt.x, pt.y ) );
-
-            HPEN pen = ::CreatePen( PS_SOLID, 1, RGB( 63, 63, 128 ) );
-            ::SelectObject( hdc, pen );
-            Vector2i const start = pFractal->FieldToScreen( points.front() );
-            ::MoveToEx( hdc, start.GetX(), start.GetY(), nullptr );
-            for (Vector2d const& point :points)
-            {
-               Vector2i const newPosition = pFractal->FieldToScreen( point );
-               ::LineTo( hdc, newPosition.GetX(), newPosition.GetY() );
-            }
-            ::DeleteObject( pen );
-         }
-#endif
 
          if (mFontTimer < 3 * 1000)
          {

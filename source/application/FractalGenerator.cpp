@@ -1,7 +1,8 @@
 #include "application/FractalGenerator.h"
 
-#include "application/MandelbrotFractal.h"
 #include "application/JuliaFractal.h"
+#include "application/MandelbrotFractal.h"
+#include "application/PleccativeJuliaFractal.h"
 #include "application/PleccativeMandelbrotFractal.h"
 
 #include "math/ComplexPf.h"
@@ -19,8 +20,6 @@ namespace
    constexpr float kStartTop = -2.f;
    constexpr float kStartBottom = 2.f;
 }
-
- #define SUPPORT_PERTURBATION() 0
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -53,17 +52,12 @@ FractalGenerator::FractalGenerator()
    }
 
    // jobs
-   uint32_t const numProcessors = std::thread::hardware_concurrency();
+   uint32_t const numProcessors = std::max( 1u, std::thread::hardware_concurrency() - 1);
 
    for (uint32_t i = 0; i < numProcessors; ++i)
    {
       mThreads.emplace_back( [&]() { ThreadFunction(); } );
    }
-#if 0
-   mCenter = HighPrecisionComplex( HighPrecisionFloat::FromString( "-1.74994586497557459407526067070056751381831316047338915106921726371136286375" ),
-                                   HighPrecisionFloat::FromString(  "-0.00000008520885396046443347319097254729494707689652166633384350446916846" ) );
-   mScale = HighPrecisionFloat::FromString("2.76e-67");
-#endif
    SetMode( mMode );
 }
 
@@ -87,11 +81,9 @@ FractalGenerator::~FractalGenerator()
 
 //---------------------------------------------------------------------------------------------------------------------
 
-uint32_t FractalGenerator::GetIterationCount( double const x, double const y ) const
+uint32_t FractalGenerator::GetIterationCount( HighPrecisionComplex const & position ) const
 {
-   uint32_t const iteration = mpFractal->GetIterationCount( x, y, mMaxIterations );
-
-   return iteration;
+   return mpFractal->GetIterationCount( position, mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -106,7 +98,7 @@ void FractalGenerator::ThreadFunction()
       {
          int32_t pixelSize = mPixelSize;
 
-         double y = pWorkArea->mYValue;
+         HighPrecisionFloat y = pWorkArea->mYValue;
          for (uint32_t j = pWorkArea->mVStart; j < pWorkArea->mVEnd; j += pixelSize, y = y + pWorkArea->mYDelta)
          {
             // break out early
@@ -115,7 +107,7 @@ void FractalGenerator::ThreadFunction()
                break;
             }
 
-            double x = pWorkArea->mXValue;
+            HighPrecisionFloat x = pWorkArea->mXValue;
             for (uint32_t i = pWorkArea->mHStart; i < pWorkArea->mHEnd; i += pixelSize, x = x + pWorkArea->mXDelta)
             {
 #if SHOW_AXES()
@@ -132,7 +124,8 @@ void FractalGenerator::ThreadFunction()
                   }
                }
 #else
-               uint32_t const iteration = GetIterationCount( x, y );
+               uint32_t const iteration = GetIterationCount( HighPrecisionComplex( x, y ) );
+
                for (int32_t u = 0; u < pixelSize; ++u)
                {
                   for (int32_t v = 0; v < pixelSize; ++v)
@@ -239,7 +232,6 @@ void FractalGenerator::DrawFractal()
       HighPrecisionFloat const hDelta = hScale / HighPrecisionFloat::FromInt32( mWidth ) * pixelSize;
       HighPrecisionFloat const vDelta = vScale / HighPrecisionFloat::FromInt32( mHeight ) * pixelSize;
 
-
       {
          std::lock_guard<std::mutex> lock( mJobMutex );
 
@@ -261,18 +253,13 @@ void FractalGenerator::DrawFractal()
          {
             for (uint32_t x = 0; x < mWidth; x += hStepSize)
             {
-#if SUPPORT_PERTURBATION()
-               HighPrecisionFloat const highPrecisionX = (HighPrecisionFloat::FromInt32( x ) / pixelSize) * hDelta + left - mCenter.GetRealValue();
-               HighPrecisionFloat const highPrecisionY = (HighPrecisionFloat::FromInt32( y ) / pixelSize) * vDelta + top - mCenter.GetImaginaryValue();
-#else
                HighPrecisionFloat const highPrecisionX = (HighPrecisionFloat::FromInt32( x ) / pixelSize) * hDelta + left;
                HighPrecisionFloat const highPrecisionY = (HighPrecisionFloat::FromInt32( y ) / pixelSize) * vDelta + top;
-#endif
+
                mWorkAreas.push_back( std::make_shared< WorkArea >( x, std::min( mWidth, x + hStepSize ),
                                                                    y, std::min( mHeight, y + vStepSize ),
-                                                                   highPrecisionX.AsFloatDouble(), hDelta.AsFloatDouble(),
-                                                                   highPrecisionY.AsFloatDouble(), vDelta.AsFloatDouble()
-               ) );
+                                                                   highPrecisionX, hDelta,
+                                                                   highPrecisionY, vDelta ) );
             }
          }
 
@@ -280,70 +267,6 @@ void FractalGenerator::DrawFractal()
       }
    }
 }
-
-//---------------------------------------------------------------------------------------------------------------------
-
-#if 0
-std::vector< Vector2d > FractalGenerator::GenerateEscape( Vector2d const& point ) const
-{
-   std::vector< Vector2d > results;
-   results.reserve( 256 );
-
-   results.push_back( point );
-
-   if (mMode == EMode::ComplexJulia || mMode == EMode::ComplexMandelbrot)
-   {
-      std::complex c( 0.0, 0.0 );
-      std::complex z( 0.0, 0.0 );
-      if (mMode == EMode::ComplexJulia)
-      {
-         c = std::complex( mJuliaValue.GetX(), mJuliaValue.GetY() );
-         z = std::complex( point.GetX(), point.GetY() );
-      }
-      else
-      {
-         c = std::complex( point.GetX(), point.GetY() );
-      }
-
-      for (int32_t i = 0; i < 256; ++i)
-      {
-         z = z * z + c;
-         results.emplace_back( z.real(), z.imag() );
-         if (std::abs( z ) > 50.f)
-         {
-            break;
-         }
-      }
-   }
-   else
-   {
-      ComplexPd c = ComplexPd::Zero();
-      ComplexPd z = ComplexPd::Zero();
-
-      if (mMode == EMode::ComplexJulia)
-      {
-         c = ComplexPd::FromVector2d( mJuliaValue );
-         z = ComplexPd::FromVector2d( point );
-      }
-      else
-      {
-         c = ComplexPd::FromVector2d( point );
-      }
-
-      for (uint32_t iteration = 0; iteration < 256; ++iteration)
-      {
-         z = z * z + c;
-         results.push_back( z.ToVector2d() );
-         if (z.GetMagnitudeSquared() > 250.f)
-         {
-            break;
-         }
-      }
-   }
-
-   return results;
-}
-#endif
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -377,10 +300,9 @@ void FractalGenerator::SetCenter( HighPrecisionComplex const& center )
    CancelAllJobsAndWait();
    mCenter = center;
 
-   mpFractal->SetCenter( mCenter.GetRealValue(),
-                            mCenter.GetImaginaryValue(),
-                            mScale,
-                            mMaxIterations );
+   mpFractal->SetCenter( mCenter,
+                         mScale,
+                         mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -395,6 +317,40 @@ HighPrecisionFloat FractalGenerator::GetScale() const
 void FractalGenerator::SetScale( HighPrecisionFloat const scale )
 {
    CancelAllJobsAndWait();
+
+   EPrecisionLevel const oldPrecisionLevel = mPrecisionLevel;
+
+   if (scale > HighPrecisionFloat::FromFloatDouble( 2e-4 ))
+   {
+      mPrecisionLevel = EPrecisionLevel::Low;
+      mMaxIterations = 1024 * 4;
+   }
+   else if (scale > HighPrecisionFloat::FromFloatDouble( 5e-13 ))
+   {
+      mPrecisionLevel = EPrecisionLevel::Medium;
+      mMaxIterations = 1024 * 16;
+   }
+   else if (scale > HighPrecisionFloat::FromFloatDouble( 1e-38 ))
+   {
+      mPrecisionLevel = EPrecisionLevel::PerturbateLow;
+      mMaxIterations = 1024 * 96;
+   }
+   else if (scale > HighPrecisionFloat::FromFloatDouble( 1e-250 ))
+   {
+      mPrecisionLevel = EPrecisionLevel::PerturbateHigh;
+      mMaxIterations = 1024 * 160;
+   }
+   else
+   {
+      mPrecisionLevel = EPrecisionLevel::Deep;
+      mMaxIterations = 1024 * 320;
+   }
+
+   if (mPrecisionLevel != oldPrecisionLevel)
+   {
+      SetMode( mMode );
+   }
+
    mScale = scale;
 }
 
@@ -408,35 +364,95 @@ void FractalGenerator::SetMode( EMode const mode )
    switch ( mMode )
    {
    case EMode::PleccativeMandelbrot:
-#if SUPPORT_PERTURBATION()
-      mpFractal = std::unique_ptr< IFractal< double > >( new PleccativeMandelbrotFractalDeep< double > );
-#else
-      mpFractal = std::unique_ptr< IFractal< double > >( new PleccativeMandelbrotFractal< double > );
-#endif
+      switch (mPrecisionLevel)
+      {
+      case EPrecisionLevel::Low:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeMandelbrotFractal< float > );
+         break;
+      case EPrecisionLevel::Medium:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeMandelbrotFractal< double > );
+         break;
+      case EPrecisionLevel::PerturbateLow:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeMandelbrotFractalPerturbate< float > );
+         break;
+      case EPrecisionLevel::PerturbateHigh:
+      case EPrecisionLevel::Deep:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeMandelbrotFractalPerturbate< double > );
+         break;
+      }
       break;
 
    case EMode::ComplexMandelbrot:
-#if SUPPORT_PERTURBATION()
-      mpFractal = std::unique_ptr< IFractal< double > >( new MandelbrotFractalDeep< double > );
-#else
-      mpFractal = std::unique_ptr< IFractal< double > >( new MandelbrotFractal< double > );
-#endif
+      switch (mPrecisionLevel)
+      {
+      case EPrecisionLevel::Low:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< float > );
+         break;
+      case EPrecisionLevel::Medium:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< double > );
+         break;
+      case EPrecisionLevel::PerturbateLow:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< float > );
+         break;
+      case EPrecisionLevel::PerturbateHigh:
+      case EPrecisionLevel::Deep:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< double > );
+         break;
+      }
       break;
    case EMode::PleccativeMandelbrotCartesianLength:
+      // for now these are basically the same, need to come back in and make this real
+      switch (mPrecisionLevel)
+      {
+      case EPrecisionLevel::Low:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< float > );
+         break;
+      case EPrecisionLevel::Medium:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< double > );
+         break;
+      case EPrecisionLevel::PerturbateLow:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< float > );
+         break;
+      case EPrecisionLevel::PerturbateHigh:
+      case EPrecisionLevel::Deep:
+         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< double > );
+         break;
+      }
       break;
    case EMode::PleccativeJulia:
+      switch (mPrecisionLevel)
+      {
+      case EPrecisionLevel::Low:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeJuliaFractal< float > );
+         break;
+      case EPrecisionLevel::Medium:
+      case EPrecisionLevel::PerturbateLow:
+      case EPrecisionLevel::PerturbateHigh:
+      case EPrecisionLevel::Deep:
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeJuliaFractal< double > );
+         break;
+      }
+
       break;
    case EMode::ComplexJulia:
-#if SUPPORT_PERTURBATION()
-      mpFractal = std::unique_ptr< IFractal< double > >( new JuliaFractalDeep< double > );
-#else
-      mpFractal = std::unique_ptr< IFractal< double > >( new JuliaFractal< double > );
-#endif
+      switch (mPrecisionLevel)
+      {
+      case EPrecisionLevel::Low:
+         mpFractal = std::unique_ptr< IFractal >( new JuliaFractal< float > );
+         break;
+      case EPrecisionLevel::Medium:
+      case EPrecisionLevel::PerturbateLow:
+      case EPrecisionLevel::PerturbateHigh:
+      case EPrecisionLevel::Deep:
+         mpFractal = std::unique_ptr< IFractal >( new JuliaFractal< double > );
+         break;
+         break;
+      }
       break;
    }
 
-   mpFractal->SetConstant( mJuliaValue.GetRealValue(), mJuliaValue.GetImaginaryValue() );
-   mpFractal->SetCenter( mCenter.GetRealValue(), mCenter.GetImaginaryValue(), mScale, mMaxIterations );
+   mpFractal->SetConstant( mJuliaValue );
+   mpFractal->SetCenter( mCenter, mScale, mMaxIterations );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -452,8 +468,32 @@ void FractalGenerator::SetJuliaValue( HighPrecisionComplex const& juliaValue )
 {
    CancelAllJobsAndWait();
    mJuliaValue = juliaValue;
-   mpFractal->SetConstant( mJuliaValue.GetRealValue(), mJuliaValue.GetImaginaryValue() );
-   mpFractal->SetCenter( mCenter.GetRealValue(), mCenter.GetImaginaryValue(), mScale, mMaxIterations );
+   mpFractal->SetConstant( mJuliaValue );
+   mpFractal->SetCenter( mCenter, mScale, mMaxIterations );
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+HighPrecisionComplex const& FractalGenerator::GetJuliaValue() const
+{
+   return mJuliaValue;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+void FractalGenerator::SetMaxIterations( uint32_t const maxIterations )
+{
+   CancelAllJobsAndWait();
+   mMaxIterations = maxIterations;
+   mpFractal->SetCenter( mCenter, mScale, mMaxIterations );
+
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+uint32_t FractalGenerator::GetMaxIterations() const
+{
+   return mMaxIterations;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
