@@ -16,10 +16,13 @@ Comparison between Mandelbrot set using Pleccative Complex numbers and Regular C
 
 ![Pleccative Comparison](images/Comparison.png)
 
-The most likely difference between the two is that taking the absolute value of a complex values results in consistent
+The most likely difference between the two is that taking the absolute value of a complex values results in a consistent
 length for all directions, but the pleccative length conforms to a hexagon.
 
-Switches from single precision to double precision on zoom. Will switch over perturbation for deep zooms down to
+
+## Zoom
+
+Switches from single precision to double precision on zoom. Will switch over to perturbation for deep zooms down to
 1e-250 on the Mandelbrot sets. The Julia set still suffers from precision issues below 1e-13.
 
 ## Usage
