@@ -8,8 +8,6 @@
 
 #include "application/FractalGenerator.h"
 
-#include "math/ComplexPf.h"
-#include "math/Vector2f.h"
 #include "math/Vector2i.h"
 
 #include "math/TFixedFloat.h"

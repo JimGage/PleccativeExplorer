@@ -14,9 +14,6 @@
 #include <mutex>
 #include <thread>
 
-// set to 1 to see pleccative axes
-#define SHOW_AXES() 0
-
 class Vector2i;
 
 struct WorkArea
