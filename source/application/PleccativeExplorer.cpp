@@ -3,15 +3,22 @@
 #include <windowsx.h>
 #include <tchar.h>
 
+#ifdef min
+#undef min
+#endif
+#ifdef max
+#undef max
+#endif
+
 #include <stdio.h>
 #include <stdint.h>
 
 #include "application/FractalGenerator.h"
+#include "application/DrawBufferWin32.h"
 
 #include "math/ComplexPf.h"
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
-
 #include "math/TFixedFloat.h"
 
 //===================================================================================
@@ -95,7 +102,7 @@ namespace
       {
       case WM_CREATE:
          ::SetTimer( hWnd, 1, skTimerMilliseconds, NULL );
-         ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new FractalGenerator) );
+         ::SetWindowLongPtr( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new FractalGenerator( std::shared_ptr<DrawBuffer>( new DrawBufferWin32 ) ) ) );
 
          gGlobalFont = CreateFont( 24, 0, 0, 0, FW_DONTCARE, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS,
                                       CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, VARIABLE_PITCH, TEXT( "Arial" ) );

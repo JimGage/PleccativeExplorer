@@ -75,6 +75,12 @@
     <ClInclude Include="application\JuliaFractal.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="application\PleccativeJuliaFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="application\DrawBufferWin32.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp">
@@ -105,6 +111,9 @@
       <Filter>Math\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="application\FractalGenerator.cpp">
+      <Filter>Application\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="application\DrawBufferWin32.cpp">
       <Filter>Application\Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -56,7 +56,7 @@ class FractalGenerator final
 {
 public:
 
-   FractalGenerator();
+   FractalGenerator(std::shared_ptr<DrawBuffer> const & pDrawBuffer);
    ~FractalGenerator();
 
    HighPrecisionComplex ScreenToField( int32_t const x, int32_t const y ) const;
@@ -108,7 +108,7 @@ private:
    uint32_t mWidth{};
    uint32_t mHeight{};
 
-   DrawBuffer mDrawBuffer;
+   std::shared_ptr<DrawBuffer> mpDrawBuffer{ nullptr };
 
    constexpr static uint32_t skPaletteSize = 1024;
    uint8_t mPalette[skPaletteSize][3] = {};
