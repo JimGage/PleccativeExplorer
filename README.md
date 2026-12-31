@@ -40,7 +40,37 @@ Switches from single precision to double precision on zoom. Will switch over to 
 
 ## Requirements
 
-Currently requires Visual Studio 2022 or Visual Studio 2026 to compile.
+Currently requires Visual Studio 2022 or Visual Studio 2026 to compile on Windows.
+
+## Linux
+
+Building under linux
+
+
+Get the source
+
+```
+github clone https://github.com/JimGage/PleccativeExplorer.git
+```
+
+Configure CMake
+
+```
+cd PleccativeExplorer
+cmake -B build -S .
+```
+
+Build
+
+```
+cmake --build build --config Release
+```
+
+Execute
+
+```
+./build/PleccativeExplorer
+```
 
 ## Limitations
 
