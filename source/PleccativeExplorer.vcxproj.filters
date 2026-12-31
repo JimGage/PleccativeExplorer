@@ -30,18 +30,6 @@
     <ClInclude Include="application\DrawBuffer.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="math\ComplexPd.h">
-      <Filter>Math\Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="math\ComplexPf.h">
-      <Filter>Math\Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="math\Vector2d.h">
-      <Filter>Math\Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="math\Vector2f.h">
-      <Filter>Math\Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="math\Vector2i.h">
       <Filter>Math\Header Files</Filter>
     </ClInclude>
@@ -75,6 +63,12 @@
     <ClInclude Include="application\JuliaFractal.h">
       <Filter>Application\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="application\PleccativeCartesianMandelbrotFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="application\PleccativeJuliaFractal.h">
+      <Filter>Application\Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp">
@@ -82,18 +76,6 @@
     </ClCompile>
     <ClCompile Include="application\PleccativeExplorer.cpp">
       <Filter>Application\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="math\ComplexPd.cpp">
-      <Filter>Math\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="math\ComplexPf.cpp">
-      <Filter>Math\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="math\Vector2d.cpp">
-      <Filter>Math\Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="math\Vector2f.cpp">
-      <Filter>Math\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="math\Vector2i.cpp">
       <Filter>Math\Source Files</Filter>
