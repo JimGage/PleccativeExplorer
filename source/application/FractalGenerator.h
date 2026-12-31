@@ -79,6 +79,9 @@ public:
 
    void DrawFractal();
    void SetSize( uint32_t const width, uint32_t const height );
+   uint32_t GetWidth() const;
+   uint32_t GetHeight() const;
+
    DrawBuffer const & GetDrawBuffer() const;
 
 private:

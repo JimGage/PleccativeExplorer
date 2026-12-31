@@ -125,7 +125,12 @@ namespace
 
       for ( uint32_t i = 0; i < length; ++i )
       {
+#if defined(_MSC_VER)
          carry = _addcarryx_u64( static_cast<uint8_t>(carry), lhs[i], rhs[i], &dest[i] );
+#else
+         carry = _addcarryx_u64( static_cast<uint8_t>(carry), lhs[i], rhs[i], 
+            reinterpret_cast< long long unsigned *>( &dest[i] ) );
+#endif
       }
    }
 
@@ -159,12 +164,22 @@ namespace
 
       for ( uint32_t i = 0; i < length; ++i )
       {
+#if defined(_MSC_VER)
          carry = _addcarryx_u64( static_cast<uint8_t>(carry), lhs[i], rhs[i], &dest[i] );
+#else
+         carry = _addcarryx_u64( static_cast<uint8_t>(carry), lhs[i], rhs[i], 
+            reinterpret_cast< long long unsigned *>( &dest[i] ) );
+#endif         
       }
 
       for ( uint32_t i = length; i < destLength; ++i )
       {
+#if defined(_MSC_VER)
          carry = _addcarryx_u64( static_cast<uint8_t>(carry), 0, dest[i], &dest[i]);
+#else
+         carry = _addcarryx_u64( static_cast<uint8_t>(carry), 0, dest[i], 
+            reinterpret_cast< long long unsigned *>( &dest[i] ) );
+#endif
       }
    }
 

@@ -1,6 +1,17 @@
 
 #include <utility>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <immintrin.h>
+#include <x86intrin.h>
+
+#ifndef __umulh
+#define __umulh(a, b) (static_cast<uint64_t>((static_cast<unsigned __int128>(a) * (b)) >> 64))
+#endif
+#endif
+
 //---------------------------------------------------------------------------------------------------------------------
 
 template< typename TStorageType >
@@ -78,8 +89,15 @@ inline void NDynamicNumber::multiply( uint64_t const * const lhs,
             uint64_t const hiWord = __umulh( lhs[lhsIndex], rhs[rhsIndex] );
             uint64_t const lowWord = lhs[lhsIndex] * rhs[rhsIndex];
 
+#if defined(_MSC_VER)
             uint32_t lowCarry = _addcarry_u64( 0, dest[rhsIndex + lhsIndex], lowWord, dest + rhsIndex + lhsIndex );
             lowCarry += _addcarry_u64( 0, dest[rhsIndex + lhsIndex], carry, dest + rhsIndex + lhsIndex );
+#else
+            uint32_t lowCarry = _addcarry_u64( 0, dest[rhsIndex + lhsIndex], lowWord, 
+               reinterpret_cast< long long unsigned *>(dest + rhsIndex + lhsIndex ) );
+            lowCarry += _addcarry_u64( 0, dest[rhsIndex + lhsIndex], carry, 
+               reinterpret_cast< long long unsigned *>(dest + rhsIndex + lhsIndex ) );
+#endif
             carry = hiWord + lowCarry;
          }
 
@@ -87,7 +105,12 @@ inline void NDynamicNumber::multiply( uint64_t const * const lhs,
          uint32_t index = rhsIndex + leftWords;
          while ( carry != 0 && index < (leftWords + rightWords) )
          {
+#if defined(_MSC_VER)
             carry = _addcarry_u64( 0, dest[index], carry, dest + index );
+#else            
+            carry = _addcarry_u64( 0, dest[index], carry, 
+               reinterpret_cast< long long unsigned *>(dest + index ) );
+#endif
             index++;
          }
       }
