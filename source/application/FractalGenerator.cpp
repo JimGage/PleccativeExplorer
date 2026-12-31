@@ -2,11 +2,10 @@
 
 #include "application/JuliaFractal.h"
 #include "application/MandelbrotFractal.h"
+#include "application/PleccativeCartesianMandelbrotFractal.h"
 #include "application/PleccativeJuliaFractal.h"
 #include "application/PleccativeMandelbrotFractal.h"
 
-#include "math/ComplexPf.h"
-#include "math/ComplexPd.h"
 #include "math/Vector2i.h"
 
 #include <cmath>
@@ -111,20 +110,6 @@ void FractalGenerator::ThreadFunction()
             HighPrecisionFloat x = pWorkArea->mXValue;
             for (uint32_t i = pWorkArea->mHStart; i < pWorkArea->mHEnd; i += pixelSize, x = x + pWorkArea->mXDelta)
             {
-#if SHOW_AXES()
-               ComplexPf const c = ComplexPf::FromVector2f( Vector2f( static_cast<float>(x), static_cast<float>(y) ) );
-
-               for (int32_t u = 0; u < pixelSize; ++u)
-               {
-                  for (int32_t v = 0; v < pixelSize; ++v)
-                  {
-                     mDrawBuffer.SetPixel( i + u, j + v,
-                                           static_cast<uint8_t>( 5 * std::floor( c.GetPositive() ) ),
-                                           static_cast<uint8_t>( 5 * std::floor( c.GetOmegative() ) ),
-                                           static_cast<uint8_t>( 5 * std::floor( c.GetPleccative() ) ) );
-                  }
-               }
-#else
                uint32_t const iteration = GetIterationCount( HighPrecisionComplex( x, y ) );
 
                for (int32_t u = 0; u < pixelSize; ++u)
@@ -146,7 +131,6 @@ void FractalGenerator::ThreadFunction()
                      }
                   }
                }
-#endif
             }
          }
 
@@ -402,21 +386,20 @@ void FractalGenerator::SetMode( EMode const mode )
       }
       break;
    case EMode::PleccativeMandelbrotCartesianLength:
-      // for now these are basically the same, need to come back in and make this real
       switch (mPrecisionLevel)
       {
       case EPrecisionLevel::Low:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< float > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractal< float > );
          break;
       case EPrecisionLevel::Medium:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractal< double > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractal< double > );
          break;
       case EPrecisionLevel::PerturbateLow:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< float > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractalPerturbate< float > );
          break;
       case EPrecisionLevel::PerturbateHigh:
       case EPrecisionLevel::Deep:
-         mpFractal = std::unique_ptr< IFractal >( new MandelbrotFractalPerturbate< double > );
+         mpFractal = std::unique_ptr< IFractal >( new PleccativeCartesianMandelbrotFractalPerturbate< double > );
          break;
       }
       break;
