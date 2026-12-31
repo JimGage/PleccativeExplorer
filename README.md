@@ -82,7 +82,7 @@ have done to make things faster like vectorization of the inner loops and iterat
 It's been nearly 30 years since I was in a classroom to study mathematics. Everything I've learned about
 Pleccatives I got from this video: https://www.youtube.com/shorts/RP6hlKQOuzw
 
-To speed things up I took a look at this project: https://github.com/Divetoxx/Mandelbrot
+Once I had everything working, to optimize deep zoom times I took a look at this project: https://github.com/Divetoxx/Mandelbrot
 
 ## Disclaimer
 
