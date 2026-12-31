@@ -266,6 +266,20 @@ void FractalGenerator::SetSize( uint32_t const width, uint32_t const height )
 
 //---------------------------------------------------------------------------------------------------------------------
 
+uint32_t FractalGenerator::GetWidth() const
+{
+   return mWidth;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
+uint32_t FractalGenerator::GetHeight() const
+{
+   return mHeight;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+
 DrawBuffer const & FractalGenerator::GetDrawBuffer() const
 {
    return *mpDrawBuffer;

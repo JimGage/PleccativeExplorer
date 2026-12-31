@@ -14,7 +14,13 @@
 
 #include <string>
 
+#if defined(_MSC_VER)
 #include <intrin.h>
+#else
+#include <immintrin.h>
+#include <x86intrin.h>
+#define __umulh(a, b) ((uint64_t)(((unsigned __int128)(a) * (b)) >> 64))
+#endif
 
 namespace NFixedPoint
 {
@@ -154,8 +160,15 @@ namespace NFixedPoint
                uint64_t const hiWord = __umulh( lhs[lhsIndex], rhs[rhsIndex] );
                uint64_t const lowWord = lhs[lhsIndex] * rhs[rhsIndex];
 
+#if defined(_MSC_VER)
                uint32_t lowCarry = _addcarry_u64( 0, dest[ rhsIndex + lhsIndex ], lowWord, dest + rhsIndex + lhsIndex );
                lowCarry += _addcarry_u64( 0, dest[ rhsIndex + lhsIndex], carry, dest + rhsIndex + lhsIndex );
+#else
+               uint32_t lowCarry = _addcarry_u64( 0, dest[ rhsIndex + lhsIndex ], lowWord, 
+                  reinterpret_cast< long long unsigned *>(dest + rhsIndex + lhsIndex ) );
+               lowCarry += _addcarry_u64( 0, dest[ rhsIndex + lhsIndex], carry, 
+                  reinterpret_cast< long long unsigned *>( dest + rhsIndex + lhsIndex ) );
+#endif
                carry = hiWord + lowCarry;
             }
 
@@ -163,7 +176,12 @@ namespace NFixedPoint
             uint32_t index = rhsIndex + nWords;
             while (carry != 0 && index < nWords * 2)
             {
+#if defined(_MSC_VER)  
                carry = _addcarry_u64( 0, dest[index], carry, dest + index );
+#else
+               carry = _addcarry_u64( 0, dest[index], carry, 
+                  reinterpret_cast< long long unsigned *>( dest + index ) );
+#endif               
                index++;
             }
          }
