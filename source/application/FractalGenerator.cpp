@@ -22,10 +22,11 @@ namespace
 
 //---------------------------------------------------------------------------------------------------------------------
 
-FractalGenerator::FractalGenerator()
+FractalGenerator::FractalGenerator(std::shared_ptr<DrawBuffer> const & pDrawBuffer)
    : mCenter( HighPrecisionFloat::FromFloatDouble( (kStartLeft + kStartRight) / 2.f ),
               HighPrecisionFloat::FromFloatDouble( (kStartTop + kStartBottom) / 2.f ) )
    , mScale( HighPrecisionFloat::FromFloatDouble( kStartRight - kStartLeft ) )
+   , mpDrawBuffer( pDrawBuffer )
 {
    for (int32_t i = 0; i < skPaletteSize; ++i)
    {
@@ -117,12 +118,12 @@ void FractalGenerator::ThreadFunction()
                   {
                      if (iteration == mMaxIterations)
                      {
-                        mDrawBuffer.SetPixel( i + u, j + v, 0, 0, 0 );
+                        mpDrawBuffer->SetPixel( i + u, j + v, 0, 0, 0 );
                      }
                      else
                      {
                         uint32_t const paletteIndex = iteration & (skPaletteSize-1);
-                        mDrawBuffer.SetPixel( i + u, j + v,
+                        mpDrawBuffer->SetPixel( i + u, j + v,
                                               mPalette[paletteIndex][0],
                                               mPalette[paletteIndex][1],
                                               mPalette[paletteIndex][2]
@@ -260,14 +261,14 @@ void FractalGenerator::SetSize( uint32_t const width, uint32_t const height )
 
    mWidth = width;
    mHeight = height;
-   mDrawBuffer.SetSize( width, height );
+   mpDrawBuffer->SetSize( width, height );
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 
 DrawBuffer const & FractalGenerator::GetDrawBuffer() const
 {
-   return mDrawBuffer;
+   return *mpDrawBuffer;
 }
 
 //---------------------------------------------------------------------------------------------------------------------

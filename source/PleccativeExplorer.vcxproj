@@ -95,6 +95,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="application\DrawBuffer.h" />
+    <ClInclude Include="application\DrawBufferWin32.h" />
     <ClInclude Include="application\FractalGenerator.h" />
     <ClInclude Include="application\IFractal.h" />
     <ClInclude Include="application\JuliaFractal.h" />
@@ -111,6 +112,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\DrawBuffer.cpp" />
+    <ClCompile Include="application\DrawBufferWin32.cpp" />
     <ClCompile Include="application\FractalGenerator.cpp" />
     <ClCompile Include="application\PleccativeExplorer.cpp" />
     <ClCompile Include="math\TDynamicNumber.cpp" />
