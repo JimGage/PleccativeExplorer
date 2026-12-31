@@ -6,12 +6,11 @@
 #else
 #include <immintrin.h>
 #include <x86intrin.h>
-#endif
 
 #ifndef __umulh
-#define __umulh(a, b) ((uint64_t)(((unsigned __int128)(a) * (b)) >> 64))
+#define __umulh(a, b) (static_cast<uint64_t>((static_cast<unsigned __int128>(a) * (b)) >> 64))
 #endif
-
+#endif
 
 //---------------------------------------------------------------------------------------------------------------------
 
